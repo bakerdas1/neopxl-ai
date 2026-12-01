@@ -2150,7 +2150,9 @@ async function startAsyncPipeline(jobId, files, fields, apiUser, model, opts = {
   (async () => {
     try {
       if (!reuseCore) setStatusMessage(jobId, 'Parsing…');
-      const coreRes0 = reuseCore || applyPageRange(await convertDocuments({ filePaths, fileNames: uploads.map(f => f.filename), model, concurrency: 6, jobId }), fields.pages);
+      const coreRes0 = reuseCore
+        ? { ...reuseCore, filePath: filePaths?.[0] || null, filePaths, fileNames: uploads.map(f => f.filename) }
+        : applyPageRange(await convertDocuments({ filePaths, fileNames: uploads.map(f => f.filename), model, concurrency: 6, jobId }), fields.pages);
       let coreRes = coreRes0;
       let md = coreRes.pymupdfMarkdown || await generateMarkdownDocument(coreRes.pages);
 
