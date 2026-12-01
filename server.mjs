@@ -2415,7 +2415,7 @@ async function runExtractionWithFallback(coreResult, schemaUsed, model, opts = {
     if (!isVisionCapableModel(model)) {
       throw new Error(`"${model}" extracted no data and is text-only, so the vision fallback can't run. If the document is a scanned/image PDF, switch to a vision-capable model (Gemini, or install llama3.2-vision).`);
     }
-    setStatusMessage(jobId, 'Parsing…');
+    setStatusMessage(jobId, 'Extracting…');
     const vlmCore = await convertFilesVLM({ filePaths: coreResult.filePaths || [coreResult.filePath], fileNames: coreResult.fileNames || null, model, concurrency: 6, jobId });
     const res = await runExtraction(vlmCore, schemaUsed, model, opts);
     return { ...res, source: 'gemini', coreResult: vlmCore };
