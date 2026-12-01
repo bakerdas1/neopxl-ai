@@ -78,7 +78,7 @@ RULES
    - A single invoice frequently contains multiple flight movements or multiple charge lines for the same registration – keep each one as a separate array element.
    - ARRIVAL + DEPARTURE = ONE FLIGHT: when the document prints an Arrival line AND a Departure line for the SAME flight (same date + flight number + registration), that is ONE flight, not two. Merge them into a single array entry — put the arrival time in the arrival/ata field and the departure time in the departure/atd field. Never emit two separate rows for the arrival and departure of the same flight.
    - Include all optional/secondary fields (dates, times, IDs, amounts, reference numbers, descriptions, quantities, rates, aircraft type, MTOW, seats, fuel quantity, etc.) for each entry, even if the schema marks them optional.
-   - DETAIL OVER SUMMARY: when a document contains both a summary/totals table AND a detail line-items table, extract array entries from the DETAIL line-items table. Never use aggregated summary/total rows (e.g. a single "Landing charge 2.661,18" total) as array items when the individual line items are present elsewhere in the document.
+   - DETAIL OVER SUMMARY (line-item identity test — apply rigorously): a true line item carries SPECIFIC identity of its own — a flight number, aircraft registration, trip/movement/voucher number, or a specific date/time — plus an amount. A SUMMARY row has only a charge-type description and an amount (e.g. a "Landing Fees 21,560.00" or "AFTN Fees 10% 2,916.00" row, or a "TOTAL"/"Grand Total"/"Subtotal" row) and NO flight/registration/date/time of its own. When a document contains BOTH a summary/totals block AND a detail line-items table, extract array entries ONLY from the detail table and NEVER copy summary/total rows into the array; route those totals to the top-level total fields (total_amount, gross_value) instead. Do not invent identity for a summary row by borrowing the document's airline code, aircraft type, or billing period — if a row has no real flight/registration/date of its own, leave it out of the array.
    - NO EMPTY PLACEHOLDERS: never emit an empty string "" as a stand-in for a missing value. Use the actual value when present, otherwise null (scalars) or omit only if the field is not required.
 
 6. TYPE FIDELITY
@@ -97,6 +97,7 @@ RULES
 9. SELF-CHECK BEFORE RETURNING (Aviation-specific)
    - Confirm every schema field is present.
    - Confirm every array field contains all distinct flight/charge entries found in the document — not a summarised subset.
+   - Confirm NO summary/total rows slipped into any array: every array item must carry a flight/registration/date/time of its own; a description+amount row with no such identity is a summary row and must not appear in the array.
    - Aviation priority check (perform this last look deliberately):
      \u2022 Did I capture every Aircraft Registration / Tail Number that appears anywhere?
      \u2022 Did I capture every Flight Number?
