@@ -278,7 +278,7 @@ async function loadTask() {
   } else {
     outputEl.removeAttribute('data-raw');
     outputEl.classList.remove('json-tree');
-    outputEl.textContent = (data && data.markdown) ? '(no structured output — raw markdown job)' : '(none)';
+    outputEl.textContent = !terminal ? 'Extracting…' : ((data && data.markdown) ? '(no structured output — raw markdown job)' : '(none)');
   }
 
   const markdownEl = document.getElementById('markdownPre');

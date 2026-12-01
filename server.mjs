@@ -2154,10 +2154,11 @@ async function startAsyncPipeline(jobId, files, fields, apiUser, model, opts = {
       let coreRes = coreRes0;
       let md = coreRes.pymupdfMarkdown || await generateMarkdownDocument(coreRes.pages);
 
-      // Persist the parsed markdown immediately so the UI can display it while
-      // extraction is still running (instead of waiting for the whole job).
+      // Persist the parsed markdown (and its core) immediately so the UI can
+      // display it while extraction is still running, and so a rerun reuses it
+      // instead of re-converting the PDF.
       try {
-        await updateJob(jobId, { resultData: { success: true, markdown: md, fileName: coreRes.fileName } });
+        await updateJob(jobId, { resultData: { success: true, markdown: md, fileName: coreRes.fileName, core: { pages: coreRes.pages, source: coreRes.source, pymupdfMarkdown: coreRes.pymupdfMarkdown, fileName: coreRes.fileName, filePaths: coreRes.filePaths || null, fileNames: coreRes.fileNames || null } } });
       } catch (e) { console.error('[markdown] early persist failed', e.message); }
 
       if (!schemaUsed) {
