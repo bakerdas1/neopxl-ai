@@ -55,6 +55,7 @@ RULES
    - Aircraft Type / Variant (A320, B77W, B737-800, A35K, E190, GLEX, etc.) – capture exact string including series/variant when present.
    - Date & Time of flight / movement (STD, ATD, STA, ATA, Off-block, On-block, Block times, Movement Date).
    - Flight Date, Service Date, Handling Date, Parking Period, Landing Date/Time.
+   - DATE MONTH CONTEXT (day-of-month): when a table lists bare day numbers (1-31) with no month, and the document states the month/year elsewhere (in the header, a "For the month of…" / "Invoice Period" line, or a summary block), each number is the day-of-month of that stated month. Write the full date as YYYY-MM-DD (e.g. "09" with "December 2026" is 2026-12-09). Never emit the bare number as the date, and never substitute a different month.
    - MTOW / MLW / Weight figures (often used for fee calculation).
    - Number of passengers, seats, cargo weight, fuel uplift quantity (litres/USG/kg), etc. when shown.
    - Ground-handling, ramp, landing, parking, navigation, approach, terminal, security, PRM, catering, cleaning, push-back, towing, GPU, ASU, de-icing, waste, water, etc. service descriptions – keep them attached to the correct flight/registration line.
