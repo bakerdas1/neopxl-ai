@@ -446,6 +446,50 @@ function fixDatesFromSource(markdown, data, paths, inputFormat, outputFormat) {
   return data;
 }
 
+function monthYearFromMarkdown(markdown) {
+  const md = String(markdown || '');
+  const months = { jan:1,feb:2,mar:3,apr:4,may:5,jun:6,jul:7,aug:8,sep:9,oct:10,nov:11,dec:12 };
+  const named = md.match(/\b(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.?\s+(\d{4})\b/i);
+  if (named) return { year: +named[2], month: months[named[1].toLowerCase().slice(0, 3)] };
+  const numeric = md.match(/\b(0?[1-9]|1[0-2])[\/\-.](\d{4})\b/);
+  if (numeric) return { year: +numeric[2], month: +numeric[1] };
+  return null;
+}
+
+// The model sometimes emits a bare day number ("01", "09") for a date field when
+// the document lists only days in a table and states the month/year in a header
+// or summary block. Pair the day with that month/year and write the full date.
+function fixBareDayDates(markdown, data, paths, outputFormat) {
+  const my = monthYearFromMarkdown(markdown);
+  if (!my) return data;
+  const format = outputFormat || 'YYYY-MM-DD';
+  for (const p of paths) {
+    const path = p.path || p;
+    const setAt = (node, idx) => {
+      if (node == null || typeof node !== 'object') return;
+      if (idx === path.length - 1) {
+        const val = node[path[idx]];
+        if (typeof val === 'string' && /^\d{1,2}$/.test(val.trim())) {
+          const day = +val.trim();
+          if (day >= 1 && day <= 31) {
+            const rendered = renderDate({ year: my.year, month: my.month, day }, format);
+            if (rendered) node[path[idx]] = rendered;
+          }
+        }
+        return;
+      }
+      const next = node[path[idx]];
+      if (Array.isArray(next)) {
+        for (const item of next) setAt(item, idx + 1);
+      } else if (next && typeof next === 'object') {
+        setAt(next, idx + 1);
+      }
+    };
+    setAt(data, 0);
+  }
+  return data;
+}
+
 function parseFilterConfig(str) {
   if (!str || typeof str !== 'string') return null;
   let parsed = null;
@@ -1001,6 +1045,7 @@ async function runExtraction(coreResult, schemaUsed, model, opts = {}) {
     if (datePaths.length) out = applyDateFormats(out, datePaths, opts.dateFormat);
     const mdStructure = coreResult.pymupdfMarkdown || markdown;
     if (opts.dateInputFormat && datePaths.length) out = fixDatesFromSource(mdStructure, out, datePaths, opts.dateInputFormat, opts.dateFormat);
+    if (datePaths.length) out = fixBareDayDates(mdStructure, out, datePaths, opts.dateFormat);
     out = canonicalizeMovements(out, mdStructure);
     console.info(`[finish] post canonicalizeMovements: ${arrLog(out)}`);
     out = reconcileMovementRows(mdStructure, out, arraySchema, opts.dateInputFormat, opts.dateFormat, movementPattern, chargeAliases, ai.domains?.[opts.domain]?.fieldVocabulary);
