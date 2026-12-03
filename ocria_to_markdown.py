@@ -20,7 +20,7 @@ import subprocess
 LIT = os.environ.get("LITEPARSE_BIN", "/tmp/opencode/lpenv/bin/lit")
 
 _ROW_RE = re.compile(r"<tr[^>]*>(.*?)</tr>", re.S | re.I)
-_CELL_RE = re.compile(r"<(th|td)[^>]*>(.*?)</\1>", re.S | re.I)
+_CELL_RE = re.compile(r"<(th|td)([^>]*)>(.*?)</\1>", re.S | re.I)
 _TABLE_RE = re.compile(r"<table[^>]*>.*?</table>", re.S | re.I)
 
 
@@ -32,12 +32,25 @@ def _normalize_cell(raw):
     return c
 
 
+def _parse_row_cells(row_html):
+    # Expand colspan cells so every row carries the same number of columns as
+    # the widest row (the label goes in the first spanned cell, the rest stay
+    # empty). Without this, OCRia's merged headers misalign against the data.
+    cells = []
+    for _tag, attrs, content in _CELL_RE.findall(row_html):
+        m = re.search(r'colspan\s*=\s*"?(\d+)', attrs, re.I)
+        span = max(1, int(m.group(1))) if m else 1
+        cells.append(_normalize_cell(content))
+        cells.extend([""] * (span - 1))
+    return cells
+
+
 def _html_table_to_markdown(html):
     rows = _ROW_RE.findall(html)
     parsed = []
     for row_html in rows:
         is_header = "<th" in row_html.lower()
-        cells = [_normalize_cell(c) for _, c in _CELL_RE.findall(row_html)]
+        cells = _parse_row_cells(row_html)
         parsed.append((is_header, cells))
     if not parsed:
         return ""
