@@ -1010,7 +1010,7 @@ async function runExtraction(coreResult, schemaUsed, model, opts = {}) {
   const protectArrays = (pages.length > 20 || opts.perPage) && arraySchema.length > 0;
   const stats = { time: 0, inputTokens: 0, outputTokens: 0 };
   const markdown = pages.map(p => p.content).join('\n\n');
-  const datePaths = opts.dateFormat ? dateFieldPaths(schemaUsed) : [];
+  const datePaths = dateFieldPaths(schemaUsed);
   const inputHint = opts.dateInputFormat ? (/^DD/i.test(opts.dateInputFormat) ? 'DD' : /^MM/i.test(opts.dateInputFormat) ? 'MM' : /^YYYY/i.test(opts.dateInputFormat) ? 'YYYY' : '') : '';
   for (const p of datePaths) { if (p.hint) continue; if (inputHint) p.hint = inputHint; }
   const inputNote = opts.dateInputFormat ? ` The SOURCE document writes dates as "${opts.dateInputFormat}" (for example, with source format "DD.MM.YYYY", the value "01.07.2026" means 1 July 2026, and "13.07.2026" means 13 July 2026). When reading source dates, always respect this order.` : '';
