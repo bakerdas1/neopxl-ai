@@ -123,35 +123,45 @@ export function dropUnidentifiedSummaryRows(rows, field, options = {}) {
   const identity = identityFieldNames(field);
   if (identity.length === 0) return unchanged('no-identity-fields');
 
+  // Rate-card / summary rows: their identity is a rate expression ("A320 OR
+  // SUB", "A6-ANQ OR SUB ABY") or their date is a range ("01-31 Dec 2025").
+  // These are not specific flight line items — drop them outright.
+  const isRateCard = (row) =>
+    identity.some((name) => /\bOR\b/i.test(String(row?.[name] ?? ''))) ||
+    /\b\d{1,2}\s*-\s*\d{1,2}\s+(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)\b/i.test(String(row?.date ?? ''));
+  const work = rows.filter((row) => !isRateCard(row));
+  const preDropped = rows.length - work.length;
+  if (work.length === 0) return { rows: work, dropped: preDropped };
+
   // A field that holds the same value on every row (airport, currency, a fixed
   // operator name) says nothing about whether a row is a real line item, so it
   // must not count as an identifier. Only fields that actually vary qualify.
   const discriminating = identity.filter((name) => {
     const values = new Set();
     let nonEmpty = 0;
-    for (const row of rows) {
+    for (const row of work) {
       if (hasValue(row?.[name])) { values.add(String(row[name]).trim()); nonEmpty += 1; }
     }
     if (values.size <= 1) return false;
     // Context fields (airport, operator, a single aircraft) are filled on
     // almost every row and take only a value or two: they do not identify a
     // line item, so they must not make a summary row look real.
-    const looksLikeContext = rows.length >= 10 && nonEmpty / rows.length >= 0.95 && values.size <= 2;
+    const looksLikeContext = work.length >= 10 && nonEmpty / work.length >= 0.95 && values.size <= 2;
     return !looksLikeContext;
   });
-  if (discriminating.length === 0) return unchanged('no-varying-identity-fields');
+  if (discriminating.length === 0) return preDropped > 0 ? { rows: work, dropped: preDropped } : unchanged('no-varying-identity-fields');
 
   const isIdentified = (row) => discriminating.some((name) => hasValue(row?.[name]));
-  const identifiedCount = rows.reduce((sum, row) => sum + (isIdentified(row) ? 1 : 0), 0);
+  const identifiedCount = work.reduce((sum, row) => sum + (isIdentified(row) ? 1 : 0), 0);
 
-  if (identifiedCount / rows.length < minIdentifiedRatio) {
-    return unchanged('below-identified-ratio');
+  if (identifiedCount / work.length < minIdentifiedRatio) {
+    return preDropped > 0 ? { rows: work, dropped: preDropped } : unchanged('below-identified-ratio');
   }
 
-  const identifiedRows = rows.filter(isIdentified);
+  const identifiedRows = work.filter(isIdentified);
   const kept = dropAggregateRows(identifiedRows, field, discriminating);
-  if (kept.length === 0) return unchanged('all-rows-look-aggregate');
-  const dropped = rows.length - kept.length;
+  if (kept.length === 0) return preDropped > 0 ? { rows: work, dropped: preDropped } : unchanged('all-rows-look-aggregate');
+  const dropped = preDropped + (work.length - kept.length);
   if (dropped === 0) return unchanged('none-unidentified');
 
   return { rows: kept, dropped };
