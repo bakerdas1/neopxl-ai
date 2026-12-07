@@ -2211,6 +2211,11 @@ async function startAsyncPipeline(jobId, files, fields, apiUser, model, opts = {
         : applyPageRange(await convertDocuments({ filePaths, fileNames: uploads.map(f => f.filename), model, concurrency: 6, jobId }), fields.pages);
       let coreRes = coreRes0;
       let md = coreRes.pymupdfMarkdown || await generateMarkdownDocument(coreRes.pages);
+      // The actual PDF page count, for the UI. OCRia/Docling emit the whole
+      // document as a single markdown "page", so coreRes.pages.length is 1 for
+      // them — use quickPageCount's real count instead (fall back to the
+      // markdown page count for non-PDF inputs where quickPageCount is 0).
+      const pageCount = totalPages > 0 ? totalPages : coreRes.pages.length;
 
       // Persist the parsed markdown (and its core) immediately so the UI can
       // display it while extraction is still running, and so a rerun reuses it
@@ -2220,9 +2225,9 @@ async function startAsyncPipeline(jobId, files, fields, apiUser, model, opts = {
       } catch (e) { console.error('[markdown] early persist failed', e.message); }
 
       if (!schemaUsed) {
-        const markdownData = { success: true, pages: coreRes.pages.length, markdown: md, fileName: coreRes.fileName };
-        jobs.set(jobId, { status: 'done', meta: { pages: coreRes.pages.length }, data: markdownData, userId: apiUser.id });
-        await updateJob(jobId, { status: 'done', pages: coreRes.pages.length, geminiCalls: coreRes.source === 'pymupdf' ? 0 : coreRes.pages.length, timing: { total: Date.now() - wallStart }, resultData: markdownData });
+        const markdownData = { success: true, pages: pageCount, markdown: md, fileName: coreRes.fileName };
+        jobs.set(jobId, { status: 'done', meta: { pages: pageCount }, data: markdownData, userId: apiUser.id });
+        await updateJob(jobId, { status: 'done', pages: pageCount, geminiCalls: coreRes.source === 'pymupdf' ? 0 : coreRes.pages.length, timing: { total: Date.now() - wallStart }, resultData: markdownData });
       } else {
         const { data, reconciled, coverageAdjusted, coverageGap, usage: extUsage, time: extTime, coreResult: usedCore } = await runExtractionWithFallback(coreRes0, schemaUsed, model, { verifyCoverage, verifyTotals, perPage, dateFormat, dateInputFormat, domain, mixedCharges, additionalPrompt, dropSummaryRows }, jobId);
         coreRes = usedCore || coreRes0;
@@ -2244,7 +2249,7 @@ async function startAsyncPipeline(jobId, files, fields, apiUser, model, opts = {
         const OUTPUT_PRICE = 0.60 / 1000000;
 
         const meta = {
-          pages: coreRes.pages.length,
+          pages: pageCount,
           timing: { total: Date.now() - wallStart, upload: uploadStartTs ? Math.max(0, wallStart - uploadStartTs) : 0, conversion: reuseCore ? 0 : convUsage.timeMs, extraction: extTime },
           tokens: { conversion: { input: convUsage.inputTokens, output: convUsage.outputTokens }, extraction: { input: extUsage.inputTokens || 0, output: extUsage.outputTokens || 0 }, total: { input: tIn, output: tOut } },
           cost: { total: +(tIn * INPUT_PRICE + tOut * OUTPUT_PRICE).toFixed(6), inputPricePerM: 0.15, outputPricePerM: 0.60, currency: 'USD' },
@@ -2255,7 +2260,7 @@ async function startAsyncPipeline(jobId, files, fields, apiUser, model, opts = {
         };
         const flags = { ...(reconciled ? { reconciledTotals: true } : {}), ...(coverageAdjusted ? { coverageAdjusted: true } : {}), ...(coverageGap ? { coverageGap } : {}), ...(summaryRowsDropped ? { summaryRowsDropped } : {}) };
         jobs.set(jobId, { status: 'done', meta, data: { success: true, data: filtered, markdown: md, fileName: coreRes.fileName, ...flags }, userId: apiUser.id });
-        await updateJob(jobId, { status: 'done', pages: coreRes.pages.length, timing: meta.timing, tokens: meta.tokens, cost: meta.cost, geminiCalls: coreRes.source === 'pymupdf' ? (extUsage.calls || 0) : coreRes.pages.length + (extUsage.calls || 1), resultData: { success: true, data: filtered, markdown: md, fileName: coreRes.fileName, parser: coreRes.parser || null, core: { pages: coreRes.pages, source: coreRes.source, parser: coreRes.parser || null, pymupdfMarkdown: coreRes.pymupdfMarkdown, fileName: coreRes.fileName, filePaths: coreRes.filePaths || null, fileNames: coreRes.fileNames || null }, ...flags } });
+        await updateJob(jobId, { status: 'done', pages: pageCount, timing: meta.timing, tokens: meta.tokens, cost: meta.cost, geminiCalls: coreRes.source === 'pymupdf' ? (extUsage.calls || 0) : coreRes.pages.length + (extUsage.calls || 1), resultData: { success: true, data: filtered, markdown: md, fileName: coreRes.fileName, parser: coreRes.parser || null, core: { pages: coreRes.pages, source: coreRes.source, parser: coreRes.parser || null, pymupdfMarkdown: coreRes.pymupdfMarkdown, fileName: coreRes.fileName, filePaths: coreRes.filePaths || null, fileNames: coreRes.fileNames || null }, ...flags } });
       }
     } catch (err) {
       console.error(err);
@@ -2276,7 +2281,7 @@ async function quickPageCount(filePath) {
     const execFileAsync = promisify(execFile);
     const psPath = filePath.replace(/\\/g, '/').replace(/[()\\]/g, '\\$&');
     const { stdout } = await execFileAsync('gs', [
-      '-dNOPAUSE', '-dBATCH', '-q', '-dQUIET', '-dNODISPLAY', '-dSAFER',
+      '-dNOPAUSE', '-dBATCH', '-q', '-dQUIET', '-dNODISPLAY', '-dNOSAFER',
       '-c', `(${psPath}) (r) file runpdfbegin pdfpagecount = quit`,
     ]);
     return parseInt(stdout.trim(), 10) || 0;
