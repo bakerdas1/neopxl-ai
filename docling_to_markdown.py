@@ -21,23 +21,24 @@ DOCLING = os.environ.get("DOCLING_BIN", "/tmp/opencode/dpenv/bin/docling")
 
 
 def _via_cli(path):
-    outdir = tempfile.mkdtemp(prefix="docling-md-")
+    fd, outfile = tempfile.mkstemp(prefix="docling-", suffix=".md")
+    os.close(fd)
     try:
         proc = subprocess.run(
-            [DOCLING, "--to", "md", "--pipeline", "vlm", "--vlm-model", "granite_docling", "--output", outdir, path],
+            [DOCLING, "convert", "--to", "md", "--pipeline", "vlm", "--vlm-model", "granite_docling", "--vlm-max-new-tokens", "2048", "--output-file", outfile, path],
             capture_output=True,
             text=True,
             timeout=900,
         )
         if proc.returncode != 0:
             raise RuntimeError((proc.stderr or "docling failed").strip().splitlines()[-1])
-        mds = [f for f in os.listdir(outdir) if f.lower().endswith(".md")]
-        if not mds:
+        if not os.path.exists(outfile) or os.path.getsize(outfile) == 0:
             raise RuntimeError("docling produced no markdown")
-        with open(os.path.join(outdir, sorted(mds)[0]), "r", encoding="utf-8") as f:
+        with open(outfile, "r", encoding="utf-8") as f:
             return f.read()
     finally:
-        shutil.rmtree(outdir, ignore_errors=True)
+        if os.path.exists(outfile):
+            os.remove(outfile)
 
 
 def parse_pdf(path):
