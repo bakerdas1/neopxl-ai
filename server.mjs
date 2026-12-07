@@ -73,15 +73,17 @@ Return ONLY the template id (e.g., np_001) or the word Unknown.`;
 // Runtime AI configuration cache (base prompt, classify prompt, domains).
 let _aiConfig = null;
 let _aiModel = null;
+let _parser = null;
 function getAiConfig() {
   return _aiConfig || { basePrompt: BASE_EXTRACTION_PROMPT, classifyPrompt: DEFAULT_CLASSIFY_PROMPT, domains: DEFAULT_DOMAINS };
 }
 async function loadAiConfig() {
-  const [base, classify, domains, model] = await Promise.all([
+  const [base, classify, domains, model, parser] = await Promise.all([
     getSetting('ai.base_prompt'),
     getSetting('ai.classify_prompt'),
     getSetting('domains'),
     getSetting('ai.model'),
+    getSetting('parser'),
   ]);
   _aiConfig = {
     basePrompt: typeof base === 'string' && base.trim() ? base : BASE_EXTRACTION_PROMPT,
@@ -89,6 +91,7 @@ async function loadAiConfig() {
     domains: domains && typeof domains === 'object' && !Array.isArray(domains) ? domains : DEFAULT_DOMAINS,
   };
   _aiModel = (typeof model === 'string' && model.trim()) ? model.trim() : (process.env.MODEL || 'gemini-2.5-flash');
+  _parser = (typeof parser === 'string' && parser.trim()) ? parser.trim() : 'ocria';
   return _aiConfig;
 }
 
@@ -96,6 +99,10 @@ async function loadAiConfig() {
 // setting first, then the MODEL env var, then the default.
 function getModel() {
   return _aiModel || process.env.MODEL || 'gemini-2.5-flash';
+}
+
+function getParser() {
+  return _parser || 'ocria';
 }
 
 /* ------------------------------------------------------------------ */
@@ -1711,6 +1718,7 @@ const server = createServer(async (req, res) => {
     const ai = getAiConfig();
     return sendJSON(res, 200, {
       model: getModel(),
+      parser: getParser(),
       basePrompt: ai.basePrompt,
       classifyPrompt: ai.classifyPrompt,
       domains: ai.domains,
@@ -1726,6 +1734,9 @@ const server = createServer(async (req, res) => {
       if (data.model) {
         process.env.MODEL = data.model;
         await setSetting('ai.model', data.model);
+      }
+      if (data.parser && ['pymupdf', 'ocria', 'docling'].includes(data.parser)) {
+        await setSetting('parser', data.parser);
       }
       if (typeof data.basePrompt === 'string') await setSetting('ai.base_prompt', data.basePrompt);
       if (typeof data.classifyPrompt === 'string') await setSetting('ai.classify_prompt', data.classifyPrompt);
@@ -2277,17 +2288,22 @@ async function runPymupdf(filePath) {
   const { promisify } = await import('util');
   const execFileAsync = promisify(execFile);
   const start = Date.now();
+  const parser = getParser();
 
-  // Primary: OCRia-nano-1 (LiteParse) — clean, table-structured markdown.
-  try {
-    const { stdout } = await execFileAsync('python3', [join(__dirname, 'ocria_to_markdown.py'), filePath], { maxBuffer: 512 * 1024 * 1024 });
-    const result = JSON.parse(stdout);
-    if (result && Array.isArray(result.pages) && result.pages.length) {
-      return { result, elapsed: Date.now() - start, parser: 'ocria' };
+  // Clean-JSON parser scripts (emit {pages, usable, scannedShare} on stdout).
+  const scripts = { ocria: 'ocria_to_markdown.py', docling: 'docling_to_markdown.py' };
+
+  if (parser !== 'pymupdf' && scripts[parser]) {
+    try {
+      const { stdout } = await execFileAsync('python3', [join(__dirname, scripts[parser]), filePath], { maxBuffer: 512 * 1024 * 1024 });
+      const result = JSON.parse(stdout);
+      if (result && Array.isArray(result.pages) && result.pages.length) {
+        return { result, elapsed: Date.now() - start, parser };
+      }
+      throw new Error(`${parser} produced no pages`);
+    } catch (e) {
+      console.warn(`[${parser}] unavailable, falling back to pymupdf:`, e.message);
     }
-    throw new Error('ocria produced no pages');
-  } catch (e) {
-    console.warn('[ocria] unavailable, falling back to pymupdf:', e.message);
   }
 
   // Fallback: pymupdf.
