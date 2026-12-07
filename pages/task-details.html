@@ -104,6 +104,7 @@
         <div class="detail-meta-row" id="metaCoverageRow" style="display:none"><span class="meta-label">Coverage Check</span><span class="meta-value" id="metaCoverage">—</span></div>
         <div class="detail-meta-row"><span class="meta-label">Template</span><span class="meta-value" id="metaTemplate">—</span></div>
         <div class="detail-meta-row"><span class="meta-label">Model</span><span class="meta-value" id="metaModel">—</span></div>
+        <div class="detail-meta-row"><span class="meta-label">Parser</span><span class="meta-value" id="metaParser">—</span></div>
         <div class="detail-meta-row"><span class="meta-label">User</span><span class="meta-value" id="metaUser">—</span></div>
         <div class="detail-meta-row"><span class="meta-label">Created</span><span class="meta-value" id="metaCreated">—</span></div>
         <div class="detail-meta-row"><span class="meta-label">Completed</span><span class="meta-value" id="metaCompleted">—</span></div>
@@ -236,6 +237,10 @@ async function loadTask() {
   const modelName = job.model || null;
   document.getElementById('metaModel').textContent = modelName
     ? (modelName.includes(':') || modelName === 'llama3.2-vision' ? modelName + ' - Local' : modelName)
+    : '—';
+  const parserName = (data && (data.parser || (data.core && data.core.parser))) || null;
+  document.getElementById('metaParser').textContent = parserName
+    ? ({ ocria: 'OCRia-nano 8.1M', docling: 'Docling 258M', pymupdf: 'PyMuPDF' }[parserName] || parserName)
     : '—';
   document.getElementById('metaUser').innerHTML = job.userEmail ? userChip(job) : '—';
   document.getElementById('metaCreated').textContent = job.createdAt ? new Date(job.createdAt).toLocaleString() : '—';

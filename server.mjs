@@ -2216,7 +2216,7 @@ async function startAsyncPipeline(jobId, files, fields, apiUser, model, opts = {
       // display it while extraction is still running, and so a rerun reuses it
       // instead of re-converting the PDF.
       try {
-        await updateJob(jobId, { resultData: { success: true, markdown: md, fileName: coreRes.fileName, core: { pages: coreRes.pages, source: coreRes.source, pymupdfMarkdown: coreRes.pymupdfMarkdown, fileName: coreRes.fileName, filePaths: coreRes.filePaths || null, fileNames: coreRes.fileNames || null } } });
+        await updateJob(jobId, { resultData: { success: true, markdown: md, fileName: coreRes.fileName, parser: coreRes.parser || null, core: { pages: coreRes.pages, source: coreRes.source, parser: coreRes.parser || null, pymupdfMarkdown: coreRes.pymupdfMarkdown, fileName: coreRes.fileName, filePaths: coreRes.filePaths || null, fileNames: coreRes.fileNames || null } } });
       } catch (e) { console.error('[markdown] early persist failed', e.message); }
 
       if (!schemaUsed) {
@@ -2255,7 +2255,7 @@ async function startAsyncPipeline(jobId, files, fields, apiUser, model, opts = {
         };
         const flags = { ...(reconciled ? { reconciledTotals: true } : {}), ...(coverageAdjusted ? { coverageAdjusted: true } : {}), ...(coverageGap ? { coverageGap } : {}), ...(summaryRowsDropped ? { summaryRowsDropped } : {}) };
         jobs.set(jobId, { status: 'done', meta, data: { success: true, data: filtered, markdown: md, fileName: coreRes.fileName, ...flags }, userId: apiUser.id });
-        await updateJob(jobId, { status: 'done', pages: coreRes.pages.length, timing: meta.timing, tokens: meta.tokens, cost: meta.cost, geminiCalls: coreRes.source === 'pymupdf' ? (extUsage.calls || 0) : coreRes.pages.length + (extUsage.calls || 1), resultData: { success: true, data: filtered, markdown: md, fileName: coreRes.fileName, core: { pages: coreRes.pages, source: coreRes.source, pymupdfMarkdown: coreRes.pymupdfMarkdown, fileName: coreRes.fileName, filePaths: coreRes.filePaths || null, fileNames: coreRes.fileNames || null }, ...flags } });
+        await updateJob(jobId, { status: 'done', pages: coreRes.pages.length, timing: meta.timing, tokens: meta.tokens, cost: meta.cost, geminiCalls: coreRes.source === 'pymupdf' ? (extUsage.calls || 0) : coreRes.pages.length + (extUsage.calls || 1), resultData: { success: true, data: filtered, markdown: md, fileName: coreRes.fileName, parser: coreRes.parser || null, core: { pages: coreRes.pages, source: coreRes.source, parser: coreRes.parser || null, pymupdfMarkdown: coreRes.pymupdfMarkdown, fileName: coreRes.fileName, filePaths: coreRes.filePaths || null, fileNames: coreRes.fileNames || null }, ...flags } });
       }
     } catch (err) {
       console.error(err);
@@ -2330,7 +2330,7 @@ async function convertDocument({ filePath, model, concurrency = 6, jobId }) {
   let pymupdfPages = null;
   if (ext === 'pdf') {
     try {
-      const { result, elapsed } = await runPymupdf(filePath);
+      const { result, elapsed, parser } = await runPymupdf(filePath);
       if (result.usable && Array.isArray(result.pages) && result.pages.length) {
         const md = result.pages.join('\n\n');
         setStatusMessage(jobId, 'Parsing…');
@@ -2341,6 +2341,7 @@ async function convertDocument({ filePath, model, concurrency = 6, jobId }) {
           outputTokens: 0,
           pages: result.pages.map((content, i) => ({ content, page: i + 1, contentLength: content.length })),
           source: 'pymupdf',
+          parser: parser || 'pymupdf',
           filePath,
           pymupdfMarkdown: md,
           pymupdfPages: result.pages,
@@ -2380,6 +2381,7 @@ function mergeCoreResults(results, filePaths, fileNames) {
     if (r.pymupdfMarkdown) pymupdfMds.push(r.pymupdfMarkdown);
   }
   const allPymupdf = (results || []).length > 0 && (results || []).every(r => r.source === 'pymupdf');
+  const parsers = [...new Set((results || []).map(r => r.parser).filter(Boolean))];
   return {
     pages,
     filePath: filePaths?.[0] || null,
@@ -2387,6 +2389,7 @@ function mergeCoreResults(results, filePaths, fileNames) {
     fileNames: fileNames || null,
     fileName: (fileNames && fileNames.length ? fileNames : filePaths || []).map(n => sanitizeFileName(n)).join(' + ') || 'document',
     source: allPymupdf ? 'pymupdf' : 'gemini',
+    parser: parsers.join(' + ') || null,
     inputTokens,
     outputTokens,
     completionTime,
