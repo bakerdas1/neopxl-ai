@@ -15,9 +15,13 @@ import sys
 import json
 import os
 import re
+import shutil
 import subprocess
 
-LIT = os.environ.get("LITEPARSE_BIN", "/tmp/opencode/lpenv/bin/lit")
+# Resolve the LiteParse `lit` binary: the LITEPARSE_BIN env var wins, then a
+# `lit` on PATH, then the documented persistent install location. (No more
+# hardcoded /tmp/opencode dev path — that broke prod.)
+LIT = os.environ.get("LITEPARSE_BIN") or shutil.which("lit") or "/var/oled/liteparse/bin/lit"
 
 _ROW_RE = re.compile(r"<tr[^>]*>(.*?)</tr>", re.S | re.I)
 _CELL_RE = re.compile(r"<(th|td)([^>]*)>(.*?)</\1>", re.S | re.I)
@@ -74,6 +78,11 @@ def _convert_html_tables(md):
 
 
 def parse_pdf(path):
+    if not os.path.exists(LIT):
+        raise RuntimeError(
+            f"OCRia-nano is not installed: LiteParse binary not found at '{LIT}'. "
+            "Install it (pip install liteparse) and either put 'lit' on PATH or set LITEPARSE_BIN."
+        )
     proc = subprocess.run(
         [LIT, "parse", path, "--format", "markdown"],
         capture_output=True,

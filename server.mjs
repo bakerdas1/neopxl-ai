@@ -2071,10 +2071,10 @@ const server = createServer(async (req, res) => {
 
             const flags = { ...(reconciled ? { reconciledTotals: true } : {}), ...(coverageAdjusted ? { coverageAdjusted: true } : {}), ...(coverageGap ? { coverageGap } : {}), ...(summaryRowsDropped ? { summaryRowsDropped } : {}) };
             jobs.set(jobId, { status: 'done', meta, data: { success: true, data: filterApplied, markdown, fileName: coreResult.fileName, ...flags }, userId: user.id });
-            await updateJob(jobId, { status: 'done', pages: coreResult.pages.length, timing: meta.timing, tokens: meta.tokens, cost: meta.cost, geminiCalls: coreResult.source === 'pymupdf' ? (extractUsage.calls || 0) : coreResult.pages.length + (extractUsage.calls || 1), resultData: { success: true, data: filterApplied, markdown, fileName: coreResult.fileName, ...flags } });
+            await updateJob(jobId, { status: 'done', pages: coreResult.pages.length, timing: meta.timing, tokens: meta.tokens, cost: meta.cost, geminiCalls: coreResult.source === 'pymupdf' ? (extractUsage.calls || 0) : coreResult.pages.length + (extractUsage.calls || 1), resultData: { success: true, data: filterApplied, markdown, fileName: coreResult.fileName, parser: coreResult.parser || null, core: { pages: coreResult.pages, source: coreResult.source, parser: coreResult.parser || null, pymupdfMarkdown: coreResult.pymupdfMarkdown, fileName: coreResult.fileName, filePaths: coreResult.filePaths || null, fileNames: coreResult.fileNames || null }, ...flags } });
           } else {
             markdown = coreResult.pymupdfMarkdown || await generateMarkdownDocument(coreResult.pages);
-            const markdownData = { success: true, pages: coreResult.pages.length, markdown, fileName: coreResult.fileName };
+            const markdownData = { success: true, pages: coreResult.pages.length, markdown, fileName: coreResult.fileName, parser: coreResult.parser || null, core: { pages: coreResult.pages, source: coreResult.source, parser: coreResult.parser || null, pymupdfMarkdown: coreResult.pymupdfMarkdown, fileName: coreResult.fileName, filePaths: coreResult.filePaths || null, fileNames: coreResult.fileNames || null } };
             jobs.set(jobId, { status: 'done', meta: { pages: coreResult.pages.length }, data: markdownData, userId: user.id });
             await updateJob(jobId, { status: 'done', pages: coreResult.pages.length, geminiCalls: coreResult.source === 'pymupdf' ? 0 : coreResult.pages.length, timing: { total: Date.now() - wallStart }, cost: {}, resultData: markdownData });
           }
@@ -2307,7 +2307,11 @@ async function runPymupdf(filePath) {
       }
       throw new Error(`${parser} produced no pages`);
     } catch (e) {
-      console.warn(`[${parser}] unavailable, falling back to pymupdf:`, e.message);
+      let detail = e.message;
+      if (e.stderr) {
+        try { detail = JSON.parse(e.stderr).error || detail; } catch { detail = e.stderr || detail; }
+      }
+      console.warn(`[${parser}] unavailable, falling back to pymupdf:`, detail);
     }
   }
 

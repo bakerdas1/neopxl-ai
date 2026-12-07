@@ -17,10 +17,17 @@ import shutil
 import subprocess
 import tempfile
 
-DOCLING = os.environ.get("DOCLING_BIN", "/tmp/opencode/dpenv/bin/docling")
+# Resolve the Docling binary: DOCLING_BIN env var wins, then a `docling` on
+# PATH, then the documented persistent install location.
+DOCLING = os.environ.get("DOCLING_BIN") or shutil.which("docling") or "/var/oled/docling/bin/docling"
 
 
 def _via_cli(path):
+    if not os.path.exists(DOCLING):
+        raise RuntimeError(
+            f"Docling is not installed: binary not found at '{DOCLING}'. "
+            "Install it (pip install docling) and either put 'docling' on PATH or set DOCLING_BIN."
+        )
     fd, outfile = tempfile.mkstemp(prefix="docling-", suffix=".md")
     os.close(fd)
     try:
