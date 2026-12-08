@@ -20,6 +20,7 @@ import { GoogleGenerativeAI } from '@google/generative-ai';
 import { BASE_EXTRACTION_PROMPT } from './extractor/src/prompts.js';
 import { verifyTotals, verifyCoverage, applyTotalFromItems } from './verifyTotals.mjs';
 import { templates } from './extractor/src/services/templates.js';
+import { sendNotificationEmail, testEmailConnector } from './email.mjs';
 import { generateSchema } from './schema-service/generateSchema.js';
 import { initDb, closeDb } from './db.mjs';
 import { loadStorageConfig, getStorageConnectors, getStorageConnector, addStorageConnector, deleteStorageConnector, setActiveStorageConnector, putJobFiles, openJobFile, testS3Connection, deleteJobFiles } from './storage.mjs';
@@ -74,16 +75,20 @@ Return ONLY the template id (e.g., np_001) or the word Unknown.`;
 let _aiConfig = null;
 let _aiModel = null;
 let _parser = null;
+let _emailConnector = null;
+let _notifications = null;
 function getAiConfig() {
   return _aiConfig || { basePrompt: BASE_EXTRACTION_PROMPT, classifyPrompt: DEFAULT_CLASSIFY_PROMPT, domains: DEFAULT_DOMAINS };
 }
 async function loadAiConfig() {
-  const [base, classify, domains, model, parser] = await Promise.all([
+  const [base, classify, domains, model, parser, emailConnector, notifications] = await Promise.all([
     getSetting('ai.base_prompt'),
     getSetting('ai.classify_prompt'),
     getSetting('domains'),
     getSetting('ai.model'),
     getSetting('parser'),
+    getSetting('email_connector'),
+    getSetting('notifications'),
   ]);
   _aiConfig = {
     basePrompt: typeof base === 'string' && base.trim() ? base : BASE_EXTRACTION_PROMPT,
@@ -92,6 +97,8 @@ async function loadAiConfig() {
   };
   _aiModel = (typeof model === 'string' && model.trim()) ? model.trim() : (process.env.MODEL || 'gemini-2.5-flash');
   _parser = (typeof parser === 'string' && parser.trim()) ? parser.trim() : 'ocria';
+  _emailConnector = emailConnector && typeof emailConnector === 'object' && !Array.isArray(emailConnector) ? emailConnector : null;
+  _notifications = notifications && typeof notifications === 'object' && !Array.isArray(notifications) ? notifications : {};
   return _aiConfig;
 }
 
@@ -103,6 +110,74 @@ function getModel() {
 
 function getParser() {
   return _parser || 'ocria';
+}
+
+function getEmailConnector() {
+  return _emailConnector;
+}
+
+function getNotifications() {
+  return _notifications || {};
+}
+
+// Redact secrets from the connector before it is ever sent to the browser.
+function redactEmailConnector(conn) {
+  const c = { provider: conn.provider, to: conn.to || '' };
+  if (conn.smtp) c.smtp = { ...conn.smtp, pass: undefined, hasPass: !!conn.smtp.pass };
+  if (conn.gmail) c.gmail = { ...conn.gmail, appPassword: undefined, hasAppPassword: !!conn.gmail.appPassword };
+  if (conn.azure) c.azure = { ...conn.azure, clientSecret: undefined, hasClientSecret: !!conn.azure.clientSecret };
+  return c;
+}
+
+// Merge an incoming connector payload onto the stored one, keeping a secret
+// that was not re-entered (the form leaves secrets blank to mean "unchanged").
+function mergeEmailConnector(existing, incoming) {
+  const merged = {
+    provider: incoming.provider || existing.provider || 'smtp',
+    to: incoming.to !== undefined ? incoming.to : (existing.to || ''),
+  };
+  if (incoming.smtp || existing.smtp) {
+    merged.smtp = {
+      ...(existing.smtp || {}),
+      ...(incoming.smtp || {}),
+      pass: incoming.smtp?.pass ? incoming.smtp.pass : (existing.smtp?.pass || ''),
+    };
+  }
+  if (incoming.gmail || existing.gmail) {
+    merged.gmail = {
+      ...(existing.gmail || {}),
+      ...(incoming.gmail || {}),
+      appPassword: incoming.gmail?.appPassword ? incoming.gmail.appPassword : (existing.gmail?.appPassword || ''),
+    };
+  }
+  if (incoming.azure || existing.azure) {
+    merged.azure = {
+      ...(existing.azure || {}),
+      ...(incoming.azure || {}),
+      clientSecret: incoming.azure?.clientSecret ? incoming.azure.clientSecret : (existing.azure?.clientSecret || ''),
+    };
+  }
+  return merged;
+}
+
+// Fire a failure notification if the "notify on error" toggle is on. Best-effort:
+// a notification that fails to send must never take down the job pipeline.
+async function notifyOnError(jobId, errMsg) {
+  try {
+    const notif = getNotifications();
+    const conn = getEmailConnector();
+    if (!conn || !conn.to) return;
+    const msg = errMsg || 'unknown error';
+    const creditRelated = /402|429|payment required|quota|credits?\s*(?:exhausted|expired|exceeded|depleted)/i.test(msg);
+    if (notif && notif.notifyOnError) {
+      await sendNotificationEmail(conn, { subject: `Neopxl AI — task ${jobId} failed`, text: `Task ${jobId} failed: ${msg}` });
+    }
+    if (notif && notif.notifyOnCreditLow && creditRelated) {
+      await sendNotificationEmail(conn, { subject: 'Neopxl AI — Gemini credits low', text: `Task ${jobId} hit a credit/quota error: ${msg}` });
+    }
+  } catch (_) {
+    console.error('Failed to send error notification:', _.message || _);
+  }
 }
 
 /* ------------------------------------------------------------------ */
@@ -1835,6 +1910,50 @@ const server = createServer(async (req, res) => {
     return;
   }
 
+  if (url.pathname === '/api/email-settings' && req.method === 'GET') {
+    const authUser = await authGuard(req, res);
+    if (!authUser || authUser.role !== 1) return sendJSON(res, 403, { error: 'Admin only' });
+    const conn = getEmailConnector();
+    return sendJSON(res, 200, {
+      connector: conn ? redactEmailConnector(conn) : null,
+      notifications: getNotifications(),
+    });
+  }
+
+  if (url.pathname === '/api/email-settings' && req.method === 'POST') {
+    const authUser = await authGuard(req, res);
+    if (!authUser || authUser.role !== 1) return sendJSON(res, 403, { error: 'Admin only' });
+    const body = await readBodyText(req, 1024 * 1024);
+    try {
+      const data = JSON.parse(body);
+      const existing = getEmailConnector() || {};
+      const merged = mergeEmailConnector(existing, data.connector || {});
+      await setSetting('email_connector', merged);
+      if (data.notifications && typeof data.notifications === 'object') {
+        await setSetting('notifications', data.notifications);
+      }
+      await loadAiConfig();
+      return sendJSON(res, 200, { success: true });
+    } catch (e) {
+      return sendJSON(res, 400, { error: e.message });
+    }
+  }
+
+  if (url.pathname === '/api/email-settings/test' && req.method === 'POST') {
+    const authUser = await authGuard(req, res);
+    if (!authUser || authUser.role !== 1) return sendJSON(res, 403, { error: 'Admin only' });
+    const body = await readBodyText(req, 1024 * 1024);
+    try {
+      const data = JSON.parse(body);
+      const existing = getEmailConnector() || {};
+      const connector = mergeEmailConnector(existing, data.connector || {});
+      await testEmailConnector(connector);
+      return sendJSON(res, 200, { ok: true });
+    } catch (e) {
+      return sendJSON(res, 200, { ok: false, error: e.message || 'Connection failed' });
+    }
+  }
+
   if (url.pathname === '/api/storage' && req.method === 'GET') {
     const authUser = await authGuard(req, res);
     if (!authUser || authUser.role !== 1) return sendJSON(res, 403, { error: 'Admin only' });
@@ -2180,6 +2299,7 @@ const server = createServer(async (req, res) => {
           console.error(err);
           jobs.set(jobId, { status: 'error', meta: { error: err.message }, userId: user.id });
           await updateJob(jobId, { status: 'error', error: err.message });
+          await notifyOnError(jobId, err.message);
         } finally {
           if (tmpDir) await rm(tmpDir, { recursive: true, force: true }).catch(() => {});
         }
@@ -2365,6 +2485,7 @@ async function startAsyncPipeline(jobId, files, fields, apiUser, model, opts = {
       console.error(err);
       jobs.set(jobId, { status: 'error', meta: { error: err.message }, userId: apiUser.id });
       await updateJob(jobId, { status: 'error', error: err.message });
+      await notifyOnError(jobId, err.message);
     } finally {
       await rm(tDir, { recursive: true, force: true }).catch(() => {});
     }
@@ -2998,6 +3119,7 @@ function checkAuth(req, res) {
           console.error(jobErr);
           schemaJobs.set(jobId, { status: 'error', meta: { error: jobErr.message }, userId: apiUser.id });
           await updateJob(jobId, { status: 'error', error: jobErr.message });
+          await notifyOnError(jobId, jobErr.message);
         } finally {
           if (tmpDir) await rm(tmpDir, { recursive: true, force: true }).catch(() => {});
         }

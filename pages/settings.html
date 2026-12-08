@@ -1,12 +1,32 @@
+<style>
+.settings-layout { display: flex; gap: var(--spacing-lg); margin-top: var(--spacing-md); align-items: flex-start; }
+.settings-nav { display: flex; flex-direction: column; gap: 4px; width: 220px; flex-shrink: 0; border-right: 1px solid var(--hairline-soft); padding-right: var(--spacing-md); }
+.settings-tab { width: 100%; text-align: left; justify-content: flex-start; padding: var(--spacing-sm) var(--spacing-md); border-radius: var(--rounded-md); border: 1px solid var(--hairline-strong); background: var(--canvas); color: var(--ink); }
+.settings-tab:hover { background: var(--surface-soft); }
+.settings-tab.active { background: var(--brand-green); color: var(--on-primary); border-color: var(--brand-green); box-shadow: none; }
+.settings-content { flex: 1; min-width: 0; }
+.toggle-row { display: flex; align-items: center; justify-content: space-between; gap: var(--spacing-md); padding: var(--spacing-sm) var(--spacing-md); border: 1px solid var(--hairline-soft); border-radius: var(--rounded-md); margin-bottom: var(--spacing-sm); }
+.toggle-row .toggle-desc { font-size: 12px; color: var(--steel); }
+.toggle { position: relative; width: 44px; height: 24px; flex-shrink: 0; }
+.toggle input { position: absolute; opacity: 0; width: 0; height: 0; }
+.toggle .track { position: absolute; inset: 0; background: rgba(255,255,255,.15); border-radius: 999px; transition: background .15s; cursor: pointer; }
+.toggle .track::before { content: ''; position: absolute; top: 3px; left: 3px; width: 18px; height: 18px; background: #fff; border-radius: 50%; transition: transform .15s; }
+.toggle input:checked + .track { background: var(--brand-green); }
+.toggle input:checked + .track::before { transform: translateX(20px); }
+</style>
 <div class="topbar"><h1>Settings</h1></div>
-<div class="settings-tabs" id="settingsTabs">
-  <button class="settings-tab active" data-stab="ai">AI Settings</button>
-  <button class="settings-tab" data-stab="users">Users</button>
-  <button class="settings-tab" data-stab="companies">Companies</button>
-  <button class="settings-tab" data-stab="storage">Storage</button>
-  <button class="settings-tab" data-stab="roles">Roles &amp; Permissions</button>
-  <button class="settings-tab" data-stab="parsers">Parsers</button>
-</div>
+<div class="settings-layout">
+  <nav class="settings-nav" id="settingsTabs">
+    <button class="settings-tab active" data-stab="ai">AI Settings</button>
+    <button class="settings-tab" data-stab="users">Users</button>
+    <button class="settings-tab" data-stab="companies">Companies</button>
+    <button class="settings-tab" data-stab="storage">Storage</button>
+    <button class="settings-tab" data-stab="roles">Roles &amp; Permissions</button>
+    <button class="settings-tab" data-stab="parsers">Parsers</button>
+    <button class="settings-tab" data-stab="notifications">Notifications</button>
+    <button class="settings-tab" data-stab="email">Email Connector</button>
+  </nav>
+  <main class="settings-content">
 
 <div id="stab-ai" class="settings-tab-content active">
   <div class="settings-card">
@@ -101,6 +121,69 @@
   </div>
 </div>
 
+<div id="stab-notifications" class="settings-tab-content">
+  <div class="settings-card">
+    <h3>Notifications</h3>
+    <p style="font-size:12px;color:var(--steel)">Choose which events send an email. Emails go to the recipient configured in the Email Connector tab.</p>
+    <label class="toggle-row">
+      <div>
+        <strong>Notify on error</strong>
+        <div class="toggle-desc">Send an email when a task fails.</div>
+      </div>
+      <span class="toggle"><input type="checkbox" id="notifOnError"><span class="track"></span></span>
+    </label>
+    <label class="toggle-row">
+      <div>
+        <strong>Notify when credits approaching 0</strong>
+        <div class="toggle-desc">Send an email when the Gemini API reports credits exhausted or quota reached (HTTP 402 / 429).</div>
+      </div>
+      <span class="toggle"><input type="checkbox" id="notifOnCreditLow"><span class="track"></span></span>
+    </label>
+    <button class="btn btn-primary" onclick="saveNotifications()">Save</button>
+  </div>
+</div>
+
+<div id="stab-email" class="settings-tab-content">
+  <div class="settings-card">
+    <h3>Email Connector</h3>
+    <p style="font-size:12px;color:var(--steel)">Configure how notification emails are sent. No credentials are ever sent back to the browser.</p>
+    <div class="form-group"><label>Provider</label>
+      <select id="emailProvider" onchange="toggleEmailProvider()">
+        <option value="smtp">SMTP</option>
+        <option value="gmail">Gmail (app password)</option>
+        <option value="azure">Azure (Microsoft Graph OAuth2)</option>
+      </select>
+    </div>
+    <div class="form-group"><label>Recipient (To)</label><input type="email" id="emailTo" placeholder="notify@example.com"></div>
+    <div id="emailSmtpFields">
+      <div class="form-group"><label>SMTP Host</label><input type="text" id="emailSmtpHost" placeholder="smtp.example.com"></div>
+      <div class="form-group"><label>SMTP Port</label><input type="number" id="emailSmtpPort" value="587"></div>
+      <div class="form-group"><label>Username</label><input type="text" id="emailSmtpUser"></div>
+      <div class="form-group"><label>Password</label><input type="password" id="emailSmtpPass" placeholder="••••••••"></div>
+      <div class="form-group"><label>From address</label><input type="email" id="emailSmtpFrom" placeholder="sender@example.com"></div>
+      <label class="toggle-row" style="margin-top:var(--spacing-sm)"><div><strong>Secure (SSL/TLS)</strong></div><span class="toggle"><input type="checkbox" id="emailSmtpSecure"><span class="track"></span></span></label>
+    </div>
+    <div id="emailGmailFields" style="display:none">
+      <div class="form-group"><label>Gmail address</label><input type="email" id="emailGmailUser" placeholder="you@gmail.com"></div>
+      <div class="form-group"><label>App password</label><input type="password" id="emailGmailPass" placeholder="••••••••"></div>
+    </div>
+    <div id="emailAzureFields" style="display:none">
+      <div class="form-group"><label>Client ID</label><input type="text" id="emailAzureClientId"></div>
+      <div class="form-group"><label>Client Secret</label><input type="password" id="emailAzureSecret" placeholder="••••••••"></div>
+      <div class="form-group"><label>Tenant ID</label><input type="text" id="emailAzureTenant"></div>
+      <div class="form-group"><label>Email ID (sender mailbox)</label><input type="email" id="emailAzureEmailId" placeholder="sender@yourdomain.com"></div>
+    </div>
+    <div id="emailStatus" style="margin:var(--spacing-sm) 0;font-size:12px;min-height:16px"></div>
+    <div style="display:flex;gap:var(--spacing-sm)">
+      <button class="btn btn-secondary" onclick="testEmailConnection()">Test Connection</button>
+      <button class="btn btn-primary" onclick="saveEmailSettings()">Save</button>
+    </div>
+  </div>
+</div>
+
+  </main>
+</div>
+
 
 <!-- Modals -->
 <div class="modal-overlay" id="userModalOverlay"><div class="modal" style="max-width:500px">
@@ -172,13 +255,26 @@
 const currentUser = JSON.parse(localStorage.getItem('neopxl_user') || '{}');
 
 // Tab switching
-document.querySelectorAll('.settings-tab').forEach(t=>{t.addEventListener('click',()=>{document.querySelectorAll('.settings-tab').forEach(x=>x.classList.remove('active'));document.querySelectorAll('.settings-tab-content').forEach(x=>x.classList.remove('active'));t.classList.add('active');document.getElementById('stab-'+t.dataset.stab).classList.add('active');if(t.dataset.stab==='users')loadUsers();if(t.dataset.stab==='companies')loadCompanies();if(t.dataset.stab==='storage')loadStorageSettings();if(t.dataset.stab==='ai')loadAiSettings();if(t.dataset.stab==='roles')loadRoles();if(t.dataset.stab==='parsers')loadParserSettings()})});
+document.querySelectorAll('.settings-tab').forEach(t=>{t.addEventListener('click',()=>{document.querySelectorAll('.settings-tab').forEach(x=>x.classList.remove('active'));document.querySelectorAll('.settings-tab-content').forEach(x=>x.classList.remove('active'));t.classList.add('active');document.getElementById('stab-'+t.dataset.stab).classList.add('active');if(t.dataset.stab==='users')loadUsers();if(t.dataset.stab==='companies')loadCompanies();if(t.dataset.stab==='storage')loadStorageSettings();if(t.dataset.stab==='ai')loadAiSettings();if(t.dataset.stab==='roles')loadRoles();if(t.dataset.stab==='parsers')loadParserSettings();if(t.dataset.stab==='notifications')loadNotifications();if(t.dataset.stab==='email')loadEmailSettings()})});
 
 // AI Settings
 async function loadAiSettings(){const r=await apiFetch('/api/settings').then(d=>d.json()).catch(()=>({}));document.getElementById('settingModel').value=r.model||'gemini-2.5-flash';document.getElementById('settingBasePrompt').value=r.basePrompt||'';document.getElementById('settingClassifyPrompt').value=r.classifyPrompt||'';document.getElementById('settingDomains').value=r.domains?JSON.stringify(r.domains,null,2):'';}
 async function saveAiSettings(){let domains;try{domains=JSON.parse(document.getElementById('settingDomains').value)}catch(e){return alert('Domains JSON is invalid: '+e.message)}await apiFetch('/api/settings',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({model:document.getElementById('settingModel').value,basePrompt:document.getElementById('settingBasePrompt').value,classifyPrompt:document.getElementById('settingClassifyPrompt').value,domains:domains})});alert('Saved')}
 async function loadParserSettings(){const r=await apiFetch('/api/settings').then(d=>d.json()).catch(()=>({}));document.getElementById('settingParser').value=r.parser||'ocria';}
 async function saveParserSettings(){await apiFetch('/api/settings',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({parser:document.getElementById('settingParser').value})});alert('Saved')}
+
+// Notifications
+async function loadNotifications(){const r=await apiFetch('/api/email-settings').then(d=>d.json()).catch(()=>({}));const n=r.notifications||{};document.getElementById('notifOnError').checked=!!n.notifyOnError;document.getElementById('notifOnCreditLow').checked=!!n.notifyOnCreditLow;}
+async function saveNotifications(){const r=await apiFetch('/api/email-settings',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({notifications:{notifyOnError:document.getElementById('notifOnError').checked,notifyOnCreditLow:document.getElementById('notifOnCreditLow').checked}})});if(r.status===200)alert('Saved');else{const d=await r.json().catch(()=>({}));alert('Save failed: '+(d.error||'Unknown error'))}}
+
+// Email Connector
+function toggleEmailProvider(){const p=document.getElementById('emailProvider').value;document.getElementById('emailSmtpFields').style.display=p==='smtp'?'block':'none';document.getElementById('emailGmailFields').style.display=p==='gmail'?'block':'none';document.getElementById('emailAzureFields').style.display=p==='azure'?'block':'none';resetEmailStatus()}
+function resetEmailStatus(){const el=document.getElementById('emailStatus');el.textContent='';el.style.color=''}
+function setEmailStatus(msg,color){const el=document.getElementById('emailStatus');el.style.color=color||'';el.textContent=msg}
+async function loadEmailSettings(){const r=await apiFetch('/api/email-settings').then(d=>d.json()).catch(()=>({}));const c=r.connector||{};document.getElementById('emailProvider').value=c.provider||'smtp';document.getElementById('emailTo').value=c.to||'';const s=c.smtp||{};document.getElementById('emailSmtpHost').value=s.host||'';document.getElementById('emailSmtpPort').value=s.port||587;document.getElementById('emailSmtpUser').value=s.user||'';document.getElementById('emailSmtpPass').value='';document.getElementById('emailSmtpPass').placeholder=s.hasPass?'•••••••• (unchanged)':'••••••••';document.getElementById('emailSmtpFrom').value=s.from||'';document.getElementById('emailSmtpSecure').checked=!!s.secure;const g=c.gmail||{};document.getElementById('emailGmailUser').value=g.user||'';document.getElementById('emailGmailPass').value='';document.getElementById('emailGmailPass').placeholder=g.hasAppPassword?'•••••••• (unchanged)':'••••••••';const a=c.azure||{};document.getElementById('emailAzureClientId').value=a.clientId||'';document.getElementById('emailAzureSecret').value='';document.getElementById('emailAzureSecret').placeholder=a.hasClientSecret?'•••••••• (unchanged)':'••••••••';document.getElementById('emailAzureTenant').value=a.tenantId||'';document.getElementById('emailAzureEmailId').value=a.emailId||'';toggleEmailProvider()}
+function emailPayload(){const p=document.getElementById('emailProvider').value;const conn={provider:p,to:document.getElementById('emailTo').value.trim()};if(p==='smtp')conn.smtp={host:document.getElementById('emailSmtpHost').value.trim(),port:parseInt(document.getElementById('emailSmtpPort').value||'587',10),user:document.getElementById('emailSmtpUser').value.trim(),pass:document.getElementById('emailSmtpPass').value,from:document.getElementById('emailSmtpFrom').value.trim(),secure:document.getElementById('emailSmtpSecure').checked};if(p==='gmail')conn.gmail={user:document.getElementById('emailGmailUser').value.trim(),appPassword:document.getElementById('emailGmailPass').value};if(p==='azure')conn.azure={clientId:document.getElementById('emailAzureClientId').value.trim(),clientSecret:document.getElementById('emailAzureSecret').value,tenantId:document.getElementById('emailAzureTenant').value.trim(),emailId:document.getElementById('emailAzureEmailId').value.trim()};return conn}
+async function testEmailConnection(){setEmailStatus('Testing connection...','#3b82f6');const r=await apiFetch('/api/email-settings/test',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({connector:emailPayload()})});const d=await r.json().catch(()=>({}));if(d.ok)setEmailStatus('Test email sent successfully','#22c55e');else setEmailStatus('Connection failed: '+(d.error||'Unknown error'),'#ef4444')}
+async function saveEmailSettings(){const r=await apiFetch('/api/email-settings',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({connector:emailPayload()})});if(r.status===200)setEmailStatus('Saved','#22c55e');else{const d=await r.json().catch(()=>({}));setEmailStatus('Save failed: '+(d.error||'Unknown error'),'#ef4444')}}
 
 // Users
 function userInitials(u){const fn=(u.first_name||'').trim(),ln=(u.last_name||'').trim();if(fn||ln)return((fn[0]||'')+(ln[0]||'')).toUpperCase();const local=(u.email||'').split('@')[0].replace(/[0-9]+/g,'');const parts=local.split(/[._\-\s]+/).filter(Boolean);return(parts.slice(0,2).map(p=>(p[0]||'').toUpperCase()).join(''))||(u.email?u.email[0].toUpperCase():'?')}
