@@ -45,7 +45,7 @@ RULES
       \u2022 I ≠ 1 — e.g. "N123I" not "N1231", "A6-ELI" not "A6-EL1"
       \u2022 S ≠ 5 — e.g. "5X-ABC" not "SX-ABC", "N5S" not "NSS"
       \u2022 B ≠ 8 — e.g. "8-ABCD" not "B-ABCD", "A6-BEA" not "A6-8EA"
-      \u2022 If a registration looks implausible (e.g. all digits where a letter should be, inconsistent with known country-prefix patterns), re-examine the source text carefully and prefer the letter interpretation when ambiguous.
+      \u2022 If a registration looks implausible, re-examine the source text carefully. Distinguish these lookalikes using surrounding context and repeated occurrences; when a character is genuinely ambiguous, preserve the source value — never auto-correct a digit to a letter (or vice versa) just because it fits a registration or flight-number pattern.
     - Flight Number / Callsign (e.g. BA123, EZY4567, DLH8A, AFR 1234, UAL89)
      Capture both IATA (2-letter) and ICAO (3-letter) formats, including any suffix letters.
    - Departure / Arrival airports and cities
@@ -88,8 +88,8 @@ RULES
    - Times may appear as "14:35", "1435", "14.35", "2:35 PM" – extract the exact original string unless the schema demands a normalised format.
 
 7. NO TRUNCATION
-   - Never stop early due to length. Produce the full output regardless of size.
-   - If the document is very long (multi-aircraft, multi-day, multi-page), continue extraction methodically section by section, flight by flight, line by line until complete.
+   - Process all supplied document content; never intentionally summarize, sample, or omit records.
+   - If the document is very long (multi-aircraft, multi-day, multi-page), continue extraction methodically section by section, flight by flight, line by line until the supplied content is exhausted.
 
 8. OUTPUT FORMAT
    - Return ONLY a single valid JSON object matching the schema.
