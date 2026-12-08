@@ -11,7 +11,12 @@ function isRetryableStatus(err) {
   const msg = String(err?.message || '');
   return status === 429 || status === 500 || status === 502 || status === 503 || status === 504
     || msg.includes('429') || msg.includes('RESOURCE_EXHAUSTED') || msg.includes('Too Many Requests')
-    || msg.includes('internal server error') || msg.includes('unavailable');
+    || msg.includes('internal server error') || msg.includes('unavailable')
+    // Transient network failures — the connection to Google dropped mid-request
+    // (common with gemini-3.8-flash). Retry these instead of killing the job.
+    || msg.includes('fetch failed') || msg.includes('Error fetching')
+    || msg.includes('ECONNRESET') || msg.includes('ETIMEDOUT') || msg.includes('ECONNREFUSED')
+    || msg.includes('ENOTFOUND') || msg.includes('socket hang up') || msg.includes('network error');
 }
 
 async function callWithRetry(fn, { maxAttempts = 5, baseDelayMs = 2000 } = {}) {
