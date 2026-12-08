@@ -984,6 +984,38 @@ function arraySchemaOnly(schema) {
   return schema.filter(f => f.type === 'array');
 }
 
+// Deterministic, code-only validation of the extracted data against the schema.
+// This is NOT an LLM pass — it just flags required fields that came back empty
+// and scalar values of the wrong type, so gaps are visible instead of silently
+// flipping between runs. Returns { missing, invalid, ok }.
+function validateResult(data, schemaUsed) {
+  const missing = [];
+  const invalid = [];
+  const isMissing = (v) => v === null || v === undefined || (typeof v === 'string' && v.trim() === '');
+
+  const walk = (node, fields, path) => {
+    if (!node || typeof node !== 'object' || !Array.isArray(fields)) return;
+    for (const f of fields) {
+      const val = node[f.name];
+      const p = path ? `${path}.${f.name}` : f.name;
+      if (f.type === 'object' && Array.isArray(f.children)) {
+        if (val && typeof val === 'object') walk(val, f.children, p);
+        else if (f.required && isMissing(val)) missing.push(p);
+      } else if (f.type === 'array') {
+        if (f.required && (!Array.isArray(val) || val.length === 0)) missing.push(p);
+      } else {
+        if (f.required && isMissing(val)) missing.push(p);
+        else if (!isMissing(val) && (f.type === 'number' || f.type === 'integer') && typeof val !== 'number') {
+          invalid.push({ field: p, expected: f.type, got: typeof val });
+        }
+      }
+    }
+  };
+
+  walk(data, schemaUsed, '');
+  return { missing, invalid, ok: missing.length === 0 && invalid.length === 0 };
+}
+
 async function extractPage(markdown, zodSchema, model, stats, prompt = getAiConfig().basePrompt, extraPrompt) {
   const extractor = getExtractor(model);
   const start = Date.now();
@@ -1090,10 +1122,9 @@ async function runExtraction(coreResult, schemaUsed, model, opts = {}) {
   if (pages.length <= 20 && !opts.perPage) {
     const totalRowsOf = data => arraySchema.reduce((s, a) => s + (Array.isArray(data?.[a.name]) ? data[a.name].length : 0), 0);
     const minRows = pages.length >= 6 ? 5 : 0;
-    // Best-of-2: the extraction LLM is nondeterministic and can occasionally
-    // under-extract (e.g. 11 rows instead of 77). Run twice when there are
-    // array fields and keep whichever attempt recovered the most rows.
-    const attempts = arraySchema.length > 0 ? 2 : 1;
+    // Single call (temperature is already 0). A second sample just re-rolls the
+    // model's non-determinism and makes results flip between runs, so run once.
+    const attempts = 1;
     let best = null;
     let bestRows = -1;
     for (let attempt = 0; attempt < attempts; attempt++) {
@@ -2050,6 +2081,7 @@ const server = createServer(async (req, res) => {
             const summaryGuard = applySummaryRowGuard(filterApplied, schemaUsed, dropSummaryRows);
             filterApplied = summaryGuard.data;
             const summaryRowsDropped = summaryGuard.dropped;
+            const validation = validateResult(filterApplied, schemaUsed);
 
             const totalInput = conversionUsage.inputTokens + (extractUsage.inputTokens || 0);
             const totalOutput = conversionUsage.outputTokens + (extractUsage.outputTokens || 0);
@@ -2071,7 +2103,7 @@ const server = createServer(async (req, res) => {
 
             const flags = { ...(reconciled ? { reconciledTotals: true } : {}), ...(coverageAdjusted ? { coverageAdjusted: true } : {}), ...(coverageGap ? { coverageGap } : {}), ...(summaryRowsDropped ? { summaryRowsDropped } : {}) };
             jobs.set(jobId, { status: 'done', meta, data: { success: true, data: filterApplied, markdown, fileName: coreResult.fileName, ...flags }, userId: user.id });
-            await updateJob(jobId, { status: 'done', pages: coreResult.pages.length, timing: meta.timing, tokens: meta.tokens, cost: meta.cost, geminiCalls: coreResult.source === 'pymupdf' ? (extractUsage.calls || 0) : coreResult.pages.length + (extractUsage.calls || 1), resultData: { success: true, data: filterApplied, markdown, fileName: coreResult.fileName, parser: coreResult.parser || null, core: { pages: coreResult.pages, source: coreResult.source, parser: coreResult.parser || null, pymupdfMarkdown: coreResult.pymupdfMarkdown, fileName: coreResult.fileName, filePaths: coreResult.filePaths || null, fileNames: coreResult.fileNames || null }, ...flags } });
+            await updateJob(jobId, { status: 'done', pages: coreResult.pages.length, timing: meta.timing, tokens: meta.tokens, cost: meta.cost, geminiCalls: coreResult.source === 'pymupdf' ? (extractUsage.calls || 0) : coreResult.pages.length + (extractUsage.calls || 1), resultData: { success: true, data: filterApplied, markdown, fileName: coreResult.fileName, validation, parser: coreResult.parser || null, core: { pages: coreResult.pages, source: coreResult.source, parser: coreResult.parser || null, pymupdfMarkdown: coreResult.pymupdfMarkdown, fileName: coreResult.fileName, filePaths: coreResult.filePaths || null, fileNames: coreResult.fileNames || null }, ...flags } });
           } else {
             markdown = coreResult.pymupdfMarkdown || await generateMarkdownDocument(coreResult.pages);
             const markdownData = { success: true, pages: coreResult.pages.length, markdown, fileName: coreResult.fileName, parser: coreResult.parser || null, core: { pages: coreResult.pages, source: coreResult.source, parser: coreResult.parser || null, pymupdfMarkdown: coreResult.pymupdfMarkdown, fileName: coreResult.fileName, filePaths: coreResult.filePaths || null, fileNames: coreResult.fileNames || null } };
@@ -2241,6 +2273,7 @@ async function startAsyncPipeline(jobId, files, fields, apiUser, model, opts = {
         const summaryGuard = applySummaryRowGuard(filtered, schemaUsed, dropSummaryRows);
         filtered = summaryGuard.data;
         const summaryRowsDropped = summaryGuard.dropped;
+        const validation = validateResult(filtered, schemaUsed);
 
         const convUsage = { inputTokens: coreRes.inputTokens || 0, outputTokens: coreRes.outputTokens || 0, timeMs: coreRes.completionTime || 0 };
         const tIn = convUsage.inputTokens + (extUsage.inputTokens || 0);
@@ -2260,7 +2293,7 @@ async function startAsyncPipeline(jobId, files, fields, apiUser, model, opts = {
         };
         const flags = { ...(reconciled ? { reconciledTotals: true } : {}), ...(coverageAdjusted ? { coverageAdjusted: true } : {}), ...(coverageGap ? { coverageGap } : {}), ...(summaryRowsDropped ? { summaryRowsDropped } : {}) };
         jobs.set(jobId, { status: 'done', meta, data: { success: true, data: filtered, markdown: md, fileName: coreRes.fileName, ...flags }, userId: apiUser.id });
-        await updateJob(jobId, { status: 'done', pages: pageCount, timing: meta.timing, tokens: meta.tokens, cost: meta.cost, geminiCalls: coreRes.source === 'pymupdf' ? (extUsage.calls || 0) : coreRes.pages.length + (extUsage.calls || 1), resultData: { success: true, data: filtered, markdown: md, fileName: coreRes.fileName, parser: coreRes.parser || null, core: { pages: coreRes.pages, source: coreRes.source, parser: coreRes.parser || null, pymupdfMarkdown: coreRes.pymupdfMarkdown, fileName: coreRes.fileName, filePaths: coreRes.filePaths || null, fileNames: coreRes.fileNames || null }, ...flags } });
+        await updateJob(jobId, { status: 'done', pages: pageCount, timing: meta.timing, tokens: meta.tokens, cost: meta.cost, geminiCalls: coreRes.source === 'pymupdf' ? (extUsage.calls || 0) : coreRes.pages.length + (extUsage.calls || 1), resultData: { success: true, data: filtered, markdown: md, fileName: coreRes.fileName, validation, parser: coreRes.parser || null, core: { pages: coreRes.pages, source: coreRes.source, parser: coreRes.parser || null, pymupdfMarkdown: coreRes.pymupdfMarkdown, fileName: coreRes.fileName, filePaths: coreRes.filePaths || null, fileNames: coreRes.fileNames || null }, ...flags } });
       }
     } catch (err) {
       console.error(err);
@@ -2632,6 +2665,7 @@ function checkAuth(req, res) {
         const summaryGuard = applySummaryRowGuard(filteredData, schemaUsed, dropSummaryRows);
         filteredData = summaryGuard.data;
         const summaryRowsDropped = summaryGuard.dropped;
+        const validation = validateResult(filteredData, schemaUsed);
 
         const totalInput = conversionUsage.inputTokens + (extractUsage.inputTokens || 0);
         const totalOutput = conversionUsage.outputTokens + (extractUsage.outputTokens || 0);
@@ -2640,7 +2674,7 @@ function checkAuth(req, res) {
         const cost = totalInput * INPUT_PRICE + totalOutput * OUTPUT_PRICE;
 
         output = {
-          success: true, pages: coreResult.pages.length, data: filteredData, fileName: coreResult.fileName,
+          success: true, pages: coreResult.pages.length, data: filteredData, fileName: coreResult.fileName, validation,
           timing: { total: Date.now() - wallStart, upload: Math.max(0, wallStart - uploadStart), conversion: conversionUsage.timeMs, extraction: extractionTime },
           tokens: { conversion: { input: conversionUsage.inputTokens, output: conversionUsage.outputTokens }, extraction: { input: extractUsage.inputTokens || 0, output: extractUsage.outputTokens || 0 }, total: { input: totalInput, output: totalOutput } },
           cost: { total: +cost.toFixed(6), inputPricePerM: 0.15, outputPricePerM: 0.60, currency: 'USD' },
