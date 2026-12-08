@@ -66,6 +66,7 @@
   </a>
   <h1 id="taskTitle">Loading…</h1>
   <span class="task-card-status ts-progress" id="taskStatus">—</span>
+  <button class="btn btn-secondary btn-sm" id="shareTaskBtn" style="display:none" onclick="openShareModal()">Share</button>
   <button class="btn btn-secondary btn-sm" id="rerunTaskBtn" style="display:none" onclick="openRerunModal()">Re-run</button>
   <button class="btn btn-danger btn-sm" id="deleteTaskBtn" style="display:none" onclick="deleteTask()">Delete</button>
 </div>
@@ -106,6 +107,7 @@
         <div class="detail-meta-row"><span class="meta-label">Model</span><span class="meta-value" id="metaModel">—</span></div>
         <div class="detail-meta-row"><span class="meta-label">Parser</span><span class="meta-value" id="metaParser">—</span></div>
         <div class="detail-meta-row"><span class="meta-label">User</span><span class="meta-value" id="metaUser">—</span></div>
+        <div class="detail-meta-row" id="metaSharedByRow" style="display:none"><span class="meta-label">Shared with you by</span><span class="meta-value" id="metaSharedBy">—</span></div>
         <div class="detail-meta-row"><span class="meta-label">Created</span><span class="meta-value" id="metaCreated">—</span></div>
         <div class="detail-meta-row"><span class="meta-label">Completed</span><span class="meta-value" id="metaCompleted">—</span></div>
       </div>
@@ -158,20 +160,38 @@
   </div>
 </div>
 
+<div class="modal-overlay" id="shareModalOverlay">
+  <div class="modal" style="max-width:480px">
+    <button class="modal-close" onclick="closeShareModal()">×</button>
+    <h3>Share task</h3>
+    <p style="font-size:13px;color:var(--steel);margin-top:var(--spacing-sm)">Select users in your company to share this task with. They can view it, but cannot re-run or delete it.</p>
+    <div id="shareUserList" style="margin-top:var(--spacing-md);max-height:320px;overflow:auto"></div>
+    <div style="display:flex;gap:8px;margin-top:var(--spacing-md)">
+      <button class="btn btn-primary" id="confirmShareBtn" onclick="submitShare()">Share</button>
+      <button class="btn btn-secondary" onclick="closeShareModal()">Cancel</button>
+    </div>
+  </div>
+</div>
+
 <script>
 const taskId = location.pathname.split('/').filter(Boolean).pop();
 const pageToken = localStorage.getItem('neopxl_token') || '';
+const currentUser = JSON.parse(localStorage.getItem('neopxl_user') || '{}');
 const SPINNER_SVG = '<svg class="loader" viewBox="0 0 24 24" width="24" height="24" xmlns="http://www.w3.org/2000/svg" style="overflow: visible;"><circle class="loader-track" cx="12" cy="12" r="10"></circle><circle class="loader-circle" cx="12" cy="12" r="10"></circle></svg>';
 let taskJob = null, taskData = null, selectedFile = null, taskRendered = false, pollTimer = null;
 
 function applyTaskDetailPerms() {
   const p = window.PERMS || {};
+  const job = taskJob || {};
+  const isOwner = job.userId === currentUser.id;
+  const isAdminUser = currentUser.role === 1;
   const del = document.getElementById('deleteTaskBtn');
-  if (del) del.style.display = p['tasks.delete'] ? '' : 'none';
+  if (del) del.style.display = (p['tasks.delete'] && (isOwner || isAdminUser)) ? '' : 'none';
+  const share = document.getElementById('shareTaskBtn');
+  if (share) share.style.display = isOwner ? '' : 'none';
   if (taskRendered) {
-    const job = taskJob || {};
     const canRerun = (job.storedFiles && job.storedFiles.length > 0) && job.templateName !== 'schema-generation';
-    document.getElementById('rerunTaskBtn').style.display = (canRerun && p['tasks.rerun']) ? '' : 'none';
+    document.getElementById('rerunTaskBtn').style.display = (canRerun && p['tasks.rerun'] && (isOwner || isAdminUser)) ? '' : 'none';
   }
 }
 if (window.PERMS && Object.keys(window.PERMS).length) applyTaskDetailPerms();
@@ -219,7 +239,8 @@ async function loadTask() {
   updateTaskStatusBadge(status, job.statusMessage);
   applyTaskDetailPerms();
   const canRerun = (job.storedFiles && job.storedFiles.length > 0) && job.templateName !== 'schema-generation';
-  document.getElementById('rerunTaskBtn').style.display = (canRerun && (window.PERMS || {})['tasks.rerun']) ? '' : 'none';
+  const isOwner = job.userId === currentUser.id || currentUser.role === 1;
+  document.getElementById('rerunTaskBtn').style.display = (canRerun && (window.PERMS || {})['tasks.rerun'] && isOwner) ? '' : 'none';
 
   document.getElementById('statPages').textContent = job.pages || '—';
   document.getElementById('statTime').textContent = fmtDuration(job.timing?.total);
@@ -243,6 +264,14 @@ async function loadTask() {
     ? ({ ocria: 'OCRia-nano 8.1M', docling: 'Docling 258M', pymupdf: 'PyMuPDF' }[parserName] || parserName)
     : '—';
   document.getElementById('metaUser').innerHTML = job.userEmail ? userChip(job) : '—';
+  const sharedByRow = document.getElementById('metaSharedByRow');
+  if (job.sharedToMe) {
+    sharedByRow.style.display = '';
+    const when = job.sharedToMe.sharedAt ? new Date(job.sharedToMe.sharedAt).toLocaleString() : '';
+    document.getElementById('metaSharedBy').textContent = (job.sharedToMe.sharedByName || 'a colleague') + (when ? ' on ' + when : '');
+  } else {
+    sharedByRow.style.display = 'none';
+  }
   document.getElementById('metaCreated').textContent = job.createdAt ? new Date(job.createdAt).toLocaleString() : '—';
   document.getElementById('metaCompleted').textContent = job.completedAt ? new Date(job.completedAt).toLocaleString() : '—';
 
@@ -596,6 +625,9 @@ document.addEventListener('DOMContentLoaded', () => {
   document.getElementById('timingModalOverlay').addEventListener('click', e => {
     if (e.target === e.currentTarget) closeTimingModal();
   });
+  document.getElementById('shareModalOverlay').addEventListener('click', e => {
+    if (e.target === e.currentTarget) closeShareModal();
+  });
 });
 
 function openRerunModal() {
@@ -634,6 +666,62 @@ async function confirmRerun() {
     btn.disabled = false;
     btn.textContent = 'Re-run';
   }
+}
+
+let shareUsers = [];
+let alreadyShared = [];
+
+async function openShareModal() {
+  document.getElementById('shareModalOverlay').style.display = 'flex';
+  document.getElementById('shareUserList').innerHTML = '<div style="color:var(--steel);font-size:13px">Loading…</div>';
+  const [users, shares] = await Promise.all([
+    apiFetch('/api/users/shareable').then(r => r.ok ? r.json() : []).catch(() => []),
+    apiFetch('/api/tasks/' + taskId + '/shares').then(r => r.ok ? r.json() : { shared: [] }).catch(() => ({ shared: [] })),
+  ]);
+  shareUsers = users || [];
+  alreadyShared = (shares.shared || []).map(s => s.userId);
+  renderShareUsers();
+}
+
+function renderShareUsers() {
+  const list = document.getElementById('shareUserList');
+  if (!shareUsers.length) {
+    list.innerHTML = '<div style="color:var(--steel);font-size:13px;padding:var(--spacing-md)">No other users in your company to share with.</div>';
+    return;
+  }
+  list.innerHTML = shareUsers.map(u => {
+    const name = [u.first_name, u.last_name].filter(Boolean).join(' ') || u.email;
+    const isShared = alreadyShared.includes(u.id);
+    return '<label style="display:flex;align-items:center;gap:10px;padding:8px 4px;font-size:13px;cursor:' + (isShared ? 'default' : 'pointer') + ';border-bottom:1px solid var(--hairline-soft)">' +
+      '<input type="checkbox" value="' + esc(u.id) + '" ' + (isShared ? 'checked disabled' : '') + ' style="width:auto;margin:0">' +
+      '<span style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">' + esc(name) + '</span>' +
+      '<span style="font-size:11px;color:var(--steel)">' + esc(u.email || '') + '</span>' +
+      (isShared ? '<span style="font-size:11px;color:var(--brand-green-dark);font-weight:600">shared</span>' : '') +
+      '</label>';
+  }).join('');
+}
+
+async function submitShare() {
+  const btn = document.getElementById('confirmShareBtn');
+  const boxes = [...document.querySelectorAll('#shareUserList input[type="checkbox"]:not(:disabled)')];
+  const selected = boxes.filter(b => b.checked).map(b => b.value);
+  if (!selected.length) { alert('Select at least one user to share with'); return; }
+  btn.disabled = true; btn.textContent = 'Sharing…';
+  try {
+    const r = await apiFetch('/api/tasks/' + taskId + '/share', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ userIds: selected }) });
+    const d = await r.json().catch(() => ({}));
+    if (!r.ok) { alert('Share failed: ' + (d.error || 'Unknown error')); btn.disabled = false; btn.textContent = 'Share'; return; }
+    alreadyShared = (d.shared || []).map(s => s.userId);
+    renderShareUsers();
+    btn.disabled = false; btn.textContent = 'Share';
+  } catch (e) {
+    alert('Share failed: ' + e.message);
+    btn.disabled = false; btn.textContent = 'Share';
+  }
+}
+
+function closeShareModal() {
+  document.getElementById('shareModalOverlay').style.display = 'none';
 }
 
 loadTask();

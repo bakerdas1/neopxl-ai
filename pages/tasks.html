@@ -37,6 +37,7 @@
   <div class="tasks-tabs-left">
     <button class="settings-tab active" id="tabExtraction" data-label="Data Extraction" onclick="switchTaskTab('extraction', this)">Data Extraction</button>
     <button class="settings-tab" id="tabSchema" data-label="Schema Generation" onclick="switchTaskTab('schema', this)">Schema Generation</button>
+    <button class="settings-tab" id="tabShared" data-label="Shared with me" onclick="switchTaskTab('shared', this)">Shared with me</button>
   </div>
   <div class="tasks-tools">
     <div class="task-search">
@@ -292,9 +293,10 @@ function taskHasFilter() {
 
 function updateTabCounts(data) {
   const schemaCount = data.schemaCount || 0;
-  const counts = { tabExtraction: (data.total || 0) - schemaCount, tabSchema: schemaCount };
-  for (const id of ['tabExtraction', 'tabSchema']) {
+  const counts = { tabExtraction: (data.total || 0) - schemaCount, tabSchema: schemaCount, tabShared: data.sharedCount || 0 };
+  for (const id of ['tabExtraction', 'tabSchema', 'tabShared']) {
     const el = document.getElementById(id);
+    if (!el) continue;
     const c = counts[id];
     if (el.dataset.count != c) {
       el.dataset.count = c;
@@ -312,6 +314,7 @@ function mergeJobs(incoming) {
 function currentFilterParams() {
   const p = new URLSearchParams();
   if (activeTab === 'schema') p.set('tab', 'schema');
+  if (activeTab === 'shared') p.set('view', 'shared');
   const q = (document.getElementById('taskSearchInput').value || '').trim();
   if (q) p.set('q', q);
   if (statusFilter) p.set('status', statusFilter);
@@ -361,6 +364,12 @@ function restoreFiltersFromUrl() {
   if (tab === 'schema') {
     activeTab = 'schema';
     const btn = document.getElementById('tabSchema');
+    document.querySelectorAll('#tasksTabs .settings-tab').forEach(t => t.classList.toggle('active', t === btn));
+  }
+  const view = p.get('view');
+  if (view === 'shared') {
+    activeTab = 'shared';
+    const btn = document.getElementById('tabShared');
     document.querySelectorAll('#tasksTabs .settings-tab').forEach(t => t.classList.toggle('active', t === btn));
   }
   const q = p.get('q');
@@ -539,8 +548,17 @@ function emptyState() {
   if (taskHasFilter()) {
     return '<div style="text-align:center;padding:var(--spacing-xxl);color:var(--steel)">No tasks match your search or filters</div>';
   }
+  if (activeTab === 'shared') {
+    return '<div style="text-align:center;padding:var(--spacing-xxl);color:var(--steel)">No tasks shared with you yet</div>';
+  }
   const what = activeTab === 'schema' ? 'schema generation' : 'extraction';
   return '<div style="text-align:center;padding:var(--spacing-xxl);color:var(--steel)">No ' + what + ' tasks yet</div>';
+}
+
+function fmtSharedAt(ts) {
+  if (!ts) return '';
+  const d = new Date(ts);
+  return isNaN(d.getTime()) ? '' : d.toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' });
 }
 
 function renderTaskCards(jobs) {
@@ -554,6 +572,7 @@ function renderTaskCards(jobs) {
           <svg fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" style="width:13px;height:13px;flex-shrink:0"><path stroke-linecap="round" stroke-linejoin="round" d="M15.75 6a3.75 3.75 0 1 1-7.5 0 3.75 3.75 0 0 1 7.5 0ZM4.501 20.118a7.5 7.5 0 0 1 14.998 0A17.933 17.933 0 0 1 12 21.75c-2.676 0-5.216-.584-7.499-1.632Z"/></svg>
           ${esc(j.userName||'—')}
         </div>
+        ${j.sharedBy ? `<div style="font-size:11px;color:var(--steel);margin-top:2px">Shared by ${esc(j.sharedBy)}${j.sharedAt ? ' · ' + fmtSharedAt(j.sharedAt) : ''}</div>` : ''}
       </div>
       <div class="task-card-meta">
         <div class="task-card-meta-item">Pages<br><strong>${esc(j.pages||'—')}</strong></div>

@@ -8,7 +8,7 @@ const __dirname = dirname(fileURLToPath(import.meta.url));
 import { tmpdir } from 'os';
 import crypto from 'crypto';
 import pLimit from 'p-limit';
-import { loadStore, addJob, updateJob, getStats, getJobs, getJobCards, getJobCounts, getTemplates, addTemplate, updateTemplate, deleteTemplate, cloneTemplate, getUsers, getUserByEmail, addUser, updateUser, deleteUser, setUserActive, getCompanies, addCompany, updateCompany, deleteCompany, createApiKey, getUserApiKeys, revokeApiKey, getApiKeyUser, deleteJob, markOrphanedJobsAsError, getJobResultData, getSetting, setSetting, getRoles, getRole, addRole, updateRole, deleteRole, getUserPermissions, getUserAuth } from './store.mjs';
+import { loadStore, addJob, updateJob, getStats, getJobs, getJobCards, getJobCounts, shareJob, getJobShares, getShareForUser, getSharedJobCards, getSharedJobCounts, getTemplates, addTemplate, updateTemplate, deleteTemplate, cloneTemplate, getUsers, getUserByEmail, addUser, updateUser, deleteUser, setUserActive, getCompanies, addCompany, updateCompany, deleteCompany, createApiKey, getUserApiKeys, revokeApiKey, getApiKeyUser, deleteJob, markOrphanedJobsAsError, getJobResultData, getSetting, setSetting, getRoles, getRole, addRole, updateRole, deleteRole, getUserPermissions, getUserAuth } from './store.mjs';
 import { PERMISSION_KEYS, fullPermissions, permissionLabel } from './permissions.mjs';
 import { hashPassword, comparePassword, signToken, verifyToken, authGuard } from './auth.mjs';
 import 'dotenv/config';
@@ -1553,6 +1553,7 @@ const server = createServer(async (req, res) => {
     if (!user) return;
     const limit = parseInt(url.searchParams.get('limit')) || 0;
     const offset = parseInt(url.searchParams.get('offset')) || 0;
+    const view = url.searchParams.get('view') === 'shared' ? 'shared' : 'own';
     const filter = {
       schema: url.searchParams.get('tab') || undefined,
       q: url.searchParams.get('q')?.trim() || undefined,
@@ -1563,12 +1564,60 @@ const server = createServer(async (req, res) => {
     };
     if (filter.schema !== 'schema' && filter.schema !== 'extraction') filter.schema = undefined;
     const withUsers = jobs => jobs.map(j => ({ ...j, userName: j.userName || 'System' }));
+    const companyId = user.company_id || null;
+    const sharedCounts = await getSharedJobCounts(user.id, companyId);
+
+    if (view === 'shared') {
+      const jobs = await getSharedJobCards(user.id, companyId, limit, offset, filter);
+      const sharedFiltered = await getSharedJobCounts(user.id, companyId, filter);
+      const ownCounts = await getJobCounts(user.id, user.role === 1);
+      return sendJSON(res, 200, { jobs: withUsers(jobs), total: ownCounts.total, schemaCount: ownCounts.schemaGen, sharedCount: sharedCounts.total, hasMore: offset + jobs.length < sharedFiltered.filteredTotal });
+    }
+
     if (limit > 0) {
       const [jobs, counts] = await Promise.all([getJobCards(user.id, user.role === 1, limit, offset, filter), getJobCounts(user.id, user.role === 1, filter)]);
-      return sendJSON(res, 200, { jobs: withUsers(jobs), total: counts.total, schemaCount: counts.schemaGen, hasMore: offset + jobs.length < counts.filteredTotal });
+      return sendJSON(res, 200, { jobs: withUsers(jobs), total: counts.total, schemaCount: counts.schemaGen, sharedCount: sharedCounts.total, hasMore: offset + jobs.length < counts.filteredTotal });
     }
     const jobs = await getJobCards(user.id, user.role === 1, 0, 0, filter);
     return sendJSON(res, 200, withUsers(jobs));
+  }
+
+  if (url.pathname.match(/^\/api\/tasks\/[^/]+\/share$/) && req.method === 'POST') {
+    const user = await authWithPerm(req, res, 'tasks.view');
+    if (!user) return;
+    const taskId = url.pathname.split('/')[3];
+    const body = await readBodyText(req, 1024 * 1024);
+    let userIds;
+    try { userIds = (JSON.parse(body).userIds || []).filter(x => typeof x === 'string'); } catch { userIds = []; }
+    if (!userIds.length) return sendJSON(res, 400, { error: 'No users selected' });
+    const job = (await getJobs(user.id, user.role === 1, { includeShared: true, companyId: user.company_id || null })).find(j => j.id === taskId);
+    if (!job) return sendJSON(res, 404, { error: 'Task not found' });
+    if (job.userId !== user.id) return sendJSON(res, 403, { error: 'Only the task owner can share this task' });
+    if (!user.company_id) return sendJSON(res, 400, { error: 'You must belong to a company to share tasks' });
+    const all = await getUsers();
+    const valid = [];
+    const seen = new Set();
+    for (const uid of userIds) {
+      if (uid === user.id || seen.has(uid)) continue;
+      const target = all.find(u => u.id === uid);
+      if (!target || target.active === false || target.company_id !== user.company_id) continue;
+      seen.add(uid);
+      valid.push(uid);
+    }
+    if (!valid.length) return sendJSON(res, 400, { error: 'No valid users selected' });
+    await shareJob(taskId, user.id, valid);
+    return sendJSON(res, 200, { success: true, shared: await getJobShares(taskId) });
+  }
+
+  if (url.pathname.match(/^\/api\/tasks\/[^/]+\/shares$/) && req.method === 'GET') {
+    const user = await authWithPerm(req, res, 'tasks.view');
+    if (!user) return;
+    const taskId = url.pathname.split('/')[3];
+    const job = (await getJobs(user.id, user.role === 1, { includeShared: true, companyId: user.company_id || null })).find(j => j.id === taskId);
+    if (!job) return sendJSON(res, 404, { error: 'Task not found' });
+    const shares = await getJobShares(taskId);
+    const isOwner = job.userId === user.id || user.role === 1;
+    return sendJSON(res, 200, { shared: isOwner ? shares : shares.filter(s => s.userId === user.id) });
   }
 
   if (url.pathname.match(/^\/api\/tasks\/[^/]+\/file$/) && req.method === 'GET') {
@@ -1594,6 +1643,8 @@ const server = createServer(async (req, res) => {
       }
       user.role = fresh.role;
       user.role_id = fresh.role_id;
+      user.company_id = fresh.company_id;
+      user.company_name = fresh.company_name;
     }
     if (!isAdmin(user)) {
       const perms = await getUserPermissions(user);
@@ -1604,7 +1655,7 @@ const server = createServer(async (req, res) => {
       }
     }
     const jobId = url.pathname.split('/')[3];
-    const job = (await getJobs(user.id, user.role === 1)).find(j => j.id === jobId);
+    const job = (await getJobs(user.id, user.role === 1, { includeShared: true, companyId: user.company_id || null })).find(j => j.id === jobId);
     if (!job) return sendJSON(res, 404, { error: 'Task not found' });
     const stored = job.storedFiles || [];
     const requested = url.searchParams.get('name');
@@ -1635,7 +1686,7 @@ const server = createServer(async (req, res) => {
     const isData = last === 'data';
     const isCsv = last === 'csv';
     const taskId = parts[parts.length - (isData || isCsv ? 2 : 1)];
-    const job = (await getJobs(user.id, user.role === 1)).find(j => j.id === taskId);
+    const job = (await getJobs(user.id, user.role === 1, { includeShared: true, companyId: user.company_id || null })).find(j => j.id === taskId);
     if (!job) return sendJSON(res, 404, { error: 'Task not found' });
     if (isData || isCsv) {
       let resultObj = null;
@@ -1650,7 +1701,9 @@ const server = createServer(async (req, res) => {
       const { fileName, charges, details, rowCount } = buildCsvExport(resultObj, job.fileName);
       return sendJSON(res, 200, { fileName: fileName || job.fileName || null, charges, details, rowCount });
     }
-    return sendJSON(res, 200, job);
+    let sharedToMe = null;
+    if (user.role !== 1 && job.userId !== user.id) sharedToMe = await getShareForUser(taskId, user.id);
+    return sendJSON(res, 200, { ...job, sharedToMe });
   }
 
   if (url.pathname.startsWith('/api/tasks/') && req.method === 'DELETE') {
@@ -1658,8 +1711,9 @@ const server = createServer(async (req, res) => {
     if (!user) return;
     const taskId = url.pathname.split('/').pop();
     if (!taskId) return sendJSON(res, 400, { error: 'Missing task id' });
-    const job = (await getJobs(user.id, user.role === 1)).find(j => j.id === taskId);
+    const job = (await getJobs(user.id, user.role === 1, { includeShared: true, companyId: user.company_id || null })).find(j => j.id === taskId);
     if (!job) return sendJSON(res, 404, { error: 'Task not found' });
+    if (user.role !== 1 && job.userId !== user.id) return sendJSON(res, 403, { error: 'Only the task owner can delete this task' });
     jobs.delete(taskId);
     schemaJobs.delete(taskId);
     await deleteJobFiles(taskId, job.storedFiles).catch(() => {});
@@ -1674,8 +1728,9 @@ const server = createServer(async (req, res) => {
     const user = await authWithPerm(req, res, 'tasks.rerun');
     if (!user) return;
     const taskId = rerunMatch[1];
-    const job = (await getJobs(user.id, user.role === 1)).find(j => j.id === taskId);
+    const job = (await getJobs(user.id, user.role === 1, { includeShared: true, companyId: user.company_id || null })).find(j => j.id === taskId);
     if (!job) return sendJSON(res, 404, { error: 'Task not found' });
+    if (user.role !== 1 && job.userId !== user.id) return sendJSON(res, 403, { error: 'Only the task owner can re-run this task' });
     if (job.templateName === 'schema-generation') return sendJSON(res, 400, { error: 'Schema generation tasks cannot be re-run' });
     if (!job.storedFiles || !job.storedFiles.length) return sendJSON(res, 400, { error: 'This task has no stored file to re-run' });
     const connector = job.storedFiles[0].storageId ? await getStorageConnector(job.storedFiles[0].storageId) : null;
@@ -1870,6 +1925,17 @@ const server = createServer(async (req, res) => {
     if (!id) return sendJSON(res, 400, { error: 'Missing connector id' });
     const list = await deleteStorageConnector(id);
     return sendJSON(res, 200, { success: true, activeId: list.activeId });
+  }
+
+  if (url.pathname === '/api/users/shareable' && req.method === 'GET') {
+    const user = await authWithPerm(req, res, 'tasks.view');
+    if (!user) return;
+    if (!user.company_id) return sendJSON(res, 200, []);
+    const all = await getUsers();
+    const shareable = all
+      .filter(u => u.id !== user.id && u.active !== false && u.company_id === user.company_id)
+      .map(u => ({ id: u.id, email: u.email, first_name: u.first_name || null, last_name: u.last_name || null }));
+    return sendJSON(res, 200, shareable);
   }
 
   if (url.pathname === '/api/users' && req.method === 'GET') {

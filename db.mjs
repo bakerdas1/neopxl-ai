@@ -93,6 +93,15 @@ ALTER TABLE jobs ADD COLUMN IF NOT EXISTS model TEXT;
 CREATE INDEX IF NOT EXISTS idx_jobs_user ON jobs(user_id);
 CREATE INDEX IF NOT EXISTS idx_jobs_created ON jobs(created_at DESC);
 
+CREATE TABLE IF NOT EXISTS job_shares (
+  job_id TEXT NOT NULL,
+  shared_with_user_id TEXT NOT NULL,
+  shared_by_user_id TEXT,
+  created_at BIGINT,
+  PRIMARY KEY (job_id, shared_with_user_id)
+);
+CREATE INDEX IF NOT EXISTS idx_job_shares_user ON job_shares(shared_with_user_id);
+
 CREATE TABLE IF NOT EXISTS app_settings (
   key TEXT PRIMARY KEY,
   value JSONB,

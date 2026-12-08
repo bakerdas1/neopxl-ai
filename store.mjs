@@ -128,11 +128,20 @@ export async function updateJob(jobId, updates) {
   return rowToJob(r.rows[0]);
 }
 
-export async function getJobs(userId, isAdmin) {
+export async function getJobs(userId, isAdmin, opts = {}) {
   const cols = 'j.id, j.file_name, j.pages, j.status, j.timing, j.tokens, j.cost, j.gemini_calls, j.schema, j.filter, j.additional_prompt, j.model, j.template_name, j.user_id, j.api_key_name, j.created_at, j.completed_at, j.error, j.status_message, j.stored_files, u.email AS user_email, u.first_name AS user_first_name, u.last_name AS user_last_name';
-  const q = isAdmin
-    ? await pool.query(`SELECT ${cols} FROM jobs j LEFT JOIN users u ON u.id = j.user_id ORDER BY j.created_at DESC`)
-    : await pool.query(`SELECT ${cols} FROM jobs j LEFT JOIN users u ON u.id = j.user_id WHERE j.user_id = $1 OR j.user_id = $2 ORDER BY j.created_at DESC`, [userId, 'system']);
+  if (isAdmin) {
+    const q = await pool.query(`SELECT ${cols} FROM jobs j LEFT JOIN users u ON u.id = j.user_id ORDER BY j.created_at DESC`);
+    return q.rows.map(rowToJob);
+  }
+  const { includeShared = false, companyId = null } = opts;
+  const params = [userId, 'system'];
+  let sharedClause = '';
+  if (includeShared && companyId) {
+    params.push(companyId);
+    sharedClause = ` OR EXISTS (SELECT 1 FROM job_shares s WHERE s.job_id = j.id AND s.shared_with_user_id = $1 AND u.company_id = $${params.length})`;
+  }
+  const q = await pool.query(`SELECT ${cols} FROM jobs j LEFT JOIN users u ON u.id = j.user_id WHERE j.user_id = $1 OR j.user_id = $2${sharedClause} ORDER BY j.created_at DESC`, params);
   return q.rows.map(rowToJob);
 }
 
@@ -228,6 +237,99 @@ export async function getJobCounts(userId, isAdmin, filter = {}) {
   return { total: r.rows[0].total, schemaGen: r.rows[0].schema_gen, filteredTotal: rf.rows[0].c };
 }
 
+/* ------------------------------------------------------------------ */
+/* Task sharing                                                        */
+/* ------------------------------------------------------------------ */
+
+export async function shareJob(jobId, sharedByUserId, userIds) {
+  if (!Array.isArray(userIds) || !userIds.length) return [];
+  const created = Date.now();
+  const params = [];
+  const values = [];
+  userIds.forEach((uid) => {
+    params.push(jobId, uid, sharedByUserId || null, created);
+    const i = (params.length / 4) - 1;
+    values.push(`($${i * 4 + 1}, $${i * 4 + 2}, $${i * 4 + 3}, $${i * 4 + 4})`);
+  });
+  await pool.query(
+    `INSERT INTO job_shares (job_id, shared_with_user_id, shared_by_user_id, created_at) VALUES ${values.join(', ')} ON CONFLICT (job_id, shared_with_user_id) DO NOTHING`,
+    params
+  );
+  return userIds;
+}
+
+export async function getJobShares(jobId) {
+  const r = await pool.query(
+    `SELECT s.shared_with_user_id, s.shared_by_user_id, s.created_at, u.first_name, u.last_name, u.email
+     FROM job_shares s JOIN users u ON u.id = s.shared_with_user_id
+     WHERE s.job_id = $1 AND u.active = true
+     ORDER BY s.created_at DESC`,
+    [jobId]
+  );
+  return r.rows.map((r) => ({
+    userId: r.shared_with_user_id,
+    sharedByUserId: r.shared_by_user_id || null,
+    sharedAt: r.created_at == null ? null : Number(r.created_at),
+    name: [r.first_name, r.last_name].filter(Boolean).join(' ') || r.email || null,
+    email: r.email || null,
+  }));
+}
+
+export async function getShareForUser(jobId, userId) {
+  const r = await pool.query(
+    `SELECT s.shared_by_user_id, s.created_at, sb.first_name, sb.last_name, sb.email
+     FROM job_shares s LEFT JOIN users sb ON sb.id = s.shared_by_user_id
+     WHERE s.job_id = $1 AND s.shared_with_user_id = $2`,
+    [jobId, userId]
+  );
+  const row = r.rows[0];
+  if (!row) return null;
+  return {
+    sharedByUserId: row.shared_by_user_id || null,
+    sharedAt: row.created_at == null ? null : Number(row.created_at),
+    sharedByName: [row.first_name, row.last_name].filter(Boolean).join(' ') || row.email || null,
+  };
+}
+
+export async function getSharedJobCards(userId, companyId, limit, offset, filter = {}) {
+  if (!companyId) return [];
+  const cols = 'j.id, j.file_name, j.pages, j.status, j.timing, j.cost, j.gemini_calls, j.template_name, j.status_message, j.created_at, u.email AS user_email, u.first_name AS user_first_name, u.last_name AS user_last_name, s.created_at AS shared_at, sb.first_name AS shared_by_first_name, sb.last_name AS shared_by_last_name, sb.email AS shared_by_email';
+  const params = [userId, companyId];
+  const conds = ['s.shared_with_user_id = $1', 'u.company_id = $2'];
+  conds.push(...buildJobFilterClause(filter, params));
+  let sql = `SELECT ${cols} FROM job_shares s JOIN jobs j ON j.id = s.job_id LEFT JOIN users u ON u.id = j.user_id LEFT JOIN users sb ON sb.id = s.shared_by_user_id WHERE ${conds.join(' AND ')} ORDER BY j.created_at DESC`;
+  if (limit) {
+    params.push(limit);
+    sql += ` LIMIT $${params.length}`;
+    if (offset) {
+      params.push(offset);
+      sql += ` OFFSET $${params.length}`;
+    }
+  }
+  const r = await pool.query(sql, params);
+  return r.rows.map((r) => ({
+    ...rowToJob(r),
+    sharedAt: r.shared_at == null ? null : Number(r.shared_at),
+    sharedBy: [r.shared_by_first_name, r.shared_by_last_name].filter(Boolean).join(' ') || r.shared_by_email || null,
+  }));
+}
+
+export async function getSharedJobCounts(userId, companyId, filter = {}) {
+  if (!companyId) return { total: 0, filteredTotal: 0 };
+  const r = await pool.query(
+    `SELECT COUNT(*)::int AS total FROM job_shares s JOIN jobs j ON j.id = s.job_id JOIN users u ON u.id = j.user_id WHERE s.shared_with_user_id = $1 AND u.company_id = $2`,
+    [userId, companyId]
+  );
+  const fParams = [userId, companyId];
+  const fConds = ['s.shared_with_user_id = $1', 'u.company_id = $2'];
+  fConds.push(...buildJobFilterClause(filter, fParams));
+  const rf = await pool.query(
+    `SELECT COUNT(*)::int AS c FROM job_shares s JOIN jobs j ON j.id = s.job_id LEFT JOIN users u ON u.id = j.user_id WHERE ${fConds.join(' AND ')}`,
+    fParams
+  );
+  return { total: r.rows[0].total, filteredTotal: rf.rows[0].c };
+}
+
 export async function getStats(userId, isAdmin) {
   const q = isAdmin
     ? await pool.query('SELECT status, gemini_calls, cost FROM jobs')
@@ -282,6 +384,7 @@ export async function updateUser(id, updates) {
 }
 
 export async function deleteUser(id) {
+  await pool.query('DELETE FROM job_shares WHERE shared_with_user_id = $1 OR job_id IN (SELECT id FROM jobs WHERE user_id = $1)', [id]);
   const r = await pool.query('DELETE FROM users WHERE id = $1 RETURNING id', [id]);
   return r.rowCount > 0;
 }
@@ -296,6 +399,7 @@ export async function deleteJob(id) {
   const r = await pool.query('SELECT status, gemini_calls, cost FROM jobs WHERE id = $1', [id]);
   const job = r.rows[0];
   if (!job) return false;
+  await pool.query('DELETE FROM job_shares WHERE job_id = $1', [id]);
   const d = await pool.query('DELETE FROM jobs WHERE id = $1 RETURNING id', [id]);
   if (d.rowCount > 0) {
     await pool.query(

@@ -61,5 +61,5 @@ export async function authGuard(req, res) {
     res.end(JSON.stringify({ error: 'Account is disabled' }));
     return null;
   }
-  return { ...candidate, role: fresh.role, role_id: fresh.role_id, active: true };
+  return { ...candidate, role: fresh.role, role_id: fresh.role_id, company_id: fresh.company_id, company_name: fresh.company_name, active: true };
 }
