@@ -327,6 +327,7 @@ function joinFileNames(files) {
 function sendJSON(res, code, data) {
   res.writeHead(code, {
     'Content-Type': 'application/json',
+    'Cache-Control': 'no-cache',
     'Access-Control-Allow-Origin': '*',
     'X-Content-Type-Options': 'nosniff',
     'X-Frame-Options': 'SAMEORIGIN',
@@ -1540,6 +1541,7 @@ const server = createServer(async (req, res) => {
       .replace('{{SETTINGS_ACTIVE}}', activePage === 'settings' ? 'active' : '');
     res.writeHead(200, {
       'Content-Type': 'text/html; charset=utf-8',
+      'Cache-Control': 'no-cache',
       'X-Content-Type-Options': 'nosniff',
       'X-Frame-Options': 'SAMEORIGIN',
       'Referrer-Policy': 'strict-origin-when-cross-origin',
