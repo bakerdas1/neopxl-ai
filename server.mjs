@@ -1002,8 +1002,15 @@ function applyFilter(data, filterConfig) {
     if (dropWords || keepWords) {
       rows = rows.filter(item => {
         const t = itemText(item);
+        // keepIf takes precedence over dropIf: an item matching a keep keyword
+        // is kept even if it also mentions a drop keyword (e.g. "Landing &
+        // Security Charges" is a landing charge despite the word "security").
+        // Only items that do NOT match keepIf are then subject to the drop list,
+        // which exists to discard noise on top of "not in keepIf".
+        if (keepWords && keepWords.length) {
+          return keepWords.some(w => hit(t, w));
+        }
         if (dropWords && dropWords.some(w => hit(t, w))) return false;
-        if (keepWords && keepWords.length && !keepWords.some(w => hit(t, w))) return false;
         return true;
       });
       result[key] = rows;
