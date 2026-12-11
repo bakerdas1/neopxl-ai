@@ -1674,7 +1674,7 @@ const server = createServer(async (req, res) => {
   }
 
   if (url.pathname.match(/^\/api\/tasks\/[^/]+\/share$/) && req.method === 'POST') {
-    const user = await authWithPerm(req, res, 'tasks.view');
+    const user = await authWithPerm(req, res, 'tasks.share');
     if (!user) return;
     const taskId = url.pathname.split('/')[3];
     const body = await readBodyText(req, 1024 * 1024);
@@ -1683,7 +1683,7 @@ const server = createServer(async (req, res) => {
     if (!userIds.length) return sendJSON(res, 400, { error: 'No users selected' });
     const job = (await getJobs(user.id, user.role === 1, { includeShared: true, companyId: user.company_id || null })).find(j => j.id === taskId);
     if (!job) return sendJSON(res, 404, { error: 'Task not found' });
-    if (job.userId !== user.id) return sendJSON(res, 403, { error: 'Only the task owner can share this task' });
+    if (job.userId !== user.id && user.role !== 1) return sendJSON(res, 403, { error: 'Only the task owner can share this task' });
     if (!user.company_id) return sendJSON(res, 400, { error: 'You must belong to a company to share tasks' });
     const all = await getUsers();
     const valid = [];
@@ -1712,7 +1712,7 @@ const server = createServer(async (req, res) => {
   }
 
   if (url.pathname.match(/^\/api\/tasks\/[^/]+\/report$/) && req.method === 'POST') {
-    const user = await authWithPerm(req, res, 'tasks.view');
+    const user = await authWithPerm(req, res, 'tasks.report');
     if (!user) return;
     const taskId = url.pathname.split('/')[3];
     const body = await readBodyText(req, 1024 * 1024);
@@ -1720,7 +1720,7 @@ const server = createServer(async (req, res) => {
     try { payload = JSON.parse(body); } catch { payload = {}; }
     const job = (await getJobs(user.id, user.role === 1, { includeShared: true, companyId: user.company_id || null })).find(j => j.id === taskId);
     if (!job) return sendJSON(res, 404, { error: 'Task not found' });
-    if (job.userId !== user.id) return sendJSON(res, 403, { error: 'Only the task owner can report this task' });
+    if (job.userId !== user.id && user.role !== 1) return sendJSON(res, 403, { error: 'Only the task owner can report this task' });
     if (job.status !== 'done' && job.status !== 'error') return sendJSON(res, 400, { error: 'Only completed or failed tasks can be reported' });
     const extractedAll = payload.extractedAll === true || payload.extractedAll === 'true';
     const accurate = payload.accurate === true || payload.accurate === 'true';

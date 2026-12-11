@@ -155,6 +155,24 @@ export async function initDb() {
   await ensureDatabase();
   await pool.query(SCHEMA);
   await seedRoles();
+  await migrateRolePermissions();
+}
+
+// Backfill the newer permission keys into existing non-admin roles so the
+// current behavior is preserved on upgrade: model/parser stay visible and
+// share/report stay enabled (the admin can then toggle them per role in the
+// Roles UI). Idempotent — an explicit `false` set later is never overwritten.
+async function migrateRolePermissions() {
+  await pool.query(
+    `UPDATE roles
+     SET permissions = permissions || jsonb_build_object(
+       'fields.model', COALESCE(permissions->'fields.model', 'true'::jsonb),
+       'fields.parser', COALESCE(permissions->'fields.parser', 'true'::jsonb),
+       'tasks.share', COALESCE(permissions->'tasks.share', 'true'::jsonb),
+       'tasks.report', COALESCE(permissions->'tasks.report', 'true'::jsonb)
+     )
+     WHERE is_admin = false`
+  );
 }
 
 async function seedRoles() {

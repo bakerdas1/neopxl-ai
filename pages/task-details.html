@@ -105,8 +105,8 @@
         <div class="detail-meta-row" id="metaReconcileRow" style="display:none"><span class="meta-label">Total Check</span><span class="meta-value" id="metaReconcile">—</span></div>
         <div class="detail-meta-row" id="metaCoverageRow" style="display:none"><span class="meta-label">Coverage Check</span><span class="meta-value" id="metaCoverage">—</span></div>
         <div class="detail-meta-row"><span class="meta-label">Template</span><span class="meta-value" id="metaTemplate">—</span></div>
-        <div class="detail-meta-row"><span class="meta-label">Model</span><span class="meta-value" id="metaModel">—</span></div>
-        <div class="detail-meta-row"><span class="meta-label">Parser</span><span class="meta-value" id="metaParser">—</span></div>
+        <div class="detail-meta-row" id="metaModelRow"><span class="meta-label">Model</span><span class="meta-value" id="metaModel">—</span></div>
+        <div class="detail-meta-row" id="metaParserRow"><span class="meta-label">Parser</span><span class="meta-value" id="metaParser">—</span></div>
         <div class="detail-meta-row"><span class="meta-label">User</span><span class="meta-value" id="metaUser">—</span></div>
         <div class="detail-meta-row" id="metaSharedByRow" style="display:none"><span class="meta-label">Shared with you by</span><span class="meta-value" id="metaSharedBy">—</span></div>
         <div class="detail-meta-row" id="metaReportRow" style="display:none"><span class="meta-label">Report</span><span class="meta-value" id="metaReportStatus">—</span></div>
@@ -222,12 +222,16 @@ function applyTaskDetailPerms() {
   const del = document.getElementById('deleteTaskBtn');
   if (del) del.style.display = (p['tasks.delete'] && (isOwner || isAdminUser)) ? '' : 'none';
   const share = document.getElementById('shareTaskBtn');
-  if (share) share.style.display = isOwner ? '' : 'none';
+  if (share) share.style.display = ((isOwner || isAdminUser) && p['tasks.share']) ? '' : 'none';
   const report = document.getElementById('reportTaskBtn');
   if (report) {
-    const canReport = isOwner && (job.status === 'done' || job.status === 'error') && !job.reportStatus;
+    const canReport = (isOwner || isAdminUser) && p['tasks.report'] && (job.status === 'done' || job.status === 'error') && !job.reportStatus;
     report.style.display = canReport ? '' : 'none';
   }
+  const modelRow = document.getElementById('metaModelRow');
+  if (modelRow) modelRow.style.display = (isAdminUser || p['fields.model']) ? '' : 'none';
+  const parserRow = document.getElementById('metaParserRow');
+  if (parserRow) parserRow.style.display = (isAdminUser || p['fields.parser']) ? '' : 'none';
   if (taskRendered) {
     const canRerun = (job.storedFiles && job.storedFiles.length > 0) && job.templateName !== 'schema-generation';
     document.getElementById('rerunTaskBtn').style.display = (canRerun && p['tasks.rerun'] && (isOwner || isAdminUser)) ? '' : 'none';

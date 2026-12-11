@@ -15,6 +15,8 @@ export const PERMISSION_KEYS = [
   'dashboard',
   'tasks.view',
   'tasks.create',
+  'tasks.share',
+  'tasks.report',
   'tasks.rerun',
   'tasks.delete',
   'templates.view',
@@ -22,6 +24,8 @@ export const PERMISSION_KEYS = [
   'templates.edit',
   'templates.delete',
   'schemas',
+  'fields.model',
+  'fields.parser',
 ];
 
 /** Full access (admin, or a role with everything checked). */
@@ -33,7 +37,7 @@ export function fullPermissions() {
 export function defaultPermissions() {
   const p = {};
   for (const k of PERMISSION_KEYS) {
-    p[k] = k === 'dashboard' || k === 'schemas' || k.endsWith('.view');
+    p[k] = k === 'dashboard' || k === 'schemas' || k.endsWith('.view') || k.startsWith('fields.');
   }
   return p;
 }
@@ -43,6 +47,8 @@ export function permissionLabel(key) {
     dashboard: 'Dashboard',
     'tasks.view': 'Tasks — view',
     'tasks.create': 'Tasks — create (extract)',
+    'tasks.share': 'Tasks — share',
+    'tasks.report': 'Tasks — report issue',
     'tasks.rerun': 'Tasks — re-run',
     'tasks.delete': 'Tasks — delete',
     'templates.view': 'Templates — view',
@@ -50,6 +56,8 @@ export function permissionLabel(key) {
     'templates.edit': 'Templates — edit',
     'templates.delete': 'Templates — delete',
     schemas: 'Schema Generator',
+    'fields.model': 'Show Model field',
+    'fields.parser': 'Show Parser field',
   };
   return labels[key] || key;
 }
