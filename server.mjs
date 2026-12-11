@@ -8,7 +8,7 @@ const __dirname = dirname(fileURLToPath(import.meta.url));
 import { tmpdir } from 'os';
 import crypto from 'crypto';
 import pLimit from 'p-limit';
-import { loadStore, addJob, updateJob, getStats, getJobs, getJobCards, getJobCounts, shareJob, getJobShares, getShareForUser, getSharedJobCards, getSharedJobCounts, getTemplates, addTemplate, updateTemplate, deleteTemplate, cloneTemplate, getUsers, getUserByEmail, addUser, updateUser, deleteUser, setUserActive, getCompanies, addCompany, updateCompany, deleteCompany, createApiKey, getUserApiKeys, revokeApiKey, getApiKeyUser, deleteJob, markOrphanedJobsAsError, getJobResultData, getSetting, setSetting, getRoles, getRole, addRole, updateRole, deleteRole, getUserPermissions, getUserAuth } from './store.mjs';
+import { loadStore, addJob, updateJob, getStats, getFailureStats, getTicketCounts, getJobs, getJobCards, getJobCounts, shareJob, getJobShares, getShareForUser, getSharedJobCards, getSharedJobCounts, reportJob, updateReport, getReports, getTemplates, addTemplate, updateTemplate, deleteTemplate, cloneTemplate, getUsers, getUserByEmail, addUser, updateUser, deleteUser, setUserActive, getCompanies, addCompany, updateCompany, deleteCompany, createApiKey, getUserApiKeys, revokeApiKey, getApiKeyUser, deleteJob, markOrphanedJobsAsError, getJobResultData, getSetting, setSetting, getRoles, getRole, addRole, updateRole, deleteRole, getUserPermissions, getUserAuth } from './store.mjs';
 import { PERMISSION_KEYS, fullPermissions, permissionLabel } from './permissions.mjs';
 import { hashPassword, comparePassword, signToken, verifyToken, authGuard } from './auth.mjs';
 import 'dotenv/config';
@@ -1536,6 +1536,7 @@ const server = createServer(async (req, res) => {
       .replace('{{DEV_OPEN}}', (activePage === 'keys' || activePage === 'reference') ? 'block' : 'none')
       .replace('{{SCHEMAS_ACTIVE}}', activePage === 'schemas' ? 'active' : '')
       .replace('{{TEMPLATES_ACTIVE}}', activePage === 'templates' ? 'active' : '')
+      .replace('{{SUPPORT_ACTIVE}}', activePage === 'support' ? 'active' : '')
       .replace('{{SETTINGS_ACTIVE}}', activePage === 'settings' ? 'active' : '');
     res.writeHead(200, {
       'Content-Type': 'text/html; charset=utf-8',
@@ -1580,6 +1581,7 @@ const server = createServer(async (req, res) => {
       .replace('{{DEV_OPEN}}', 'block')
       .replace('{{SCHEMAS_ACTIVE}}', '')
       .replace('{{TEMPLATES_ACTIVE}}', '')
+      .replace('{{SUPPORT_ACTIVE}}', '')
       .replace('{{SETTINGS_ACTIVE}}', '');
     res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
     res.end(html);
@@ -1598,10 +1600,17 @@ const server = createServer(async (req, res) => {
     return servePage('settings.html', 'Settings', 'settings');
   }
 
+  if (url.pathname === '/support') {
+    return servePage('support.html', 'Support', 'support');
+  }
+
   if (url.pathname === '/api/stats' && req.method === 'GET') {
     const user = await authWithPerm(req, res, 'dashboard');
     if (!user) return;
-    return sendJSON(res, 200, await getStats(user.id, user.role === 1));
+    const stats = await getStats(user.id, user.role === 1);
+    const failures = await getFailureStats(user.id, user.role === 1);
+    const tickets = user.role === 1 ? await getTicketCounts() : { open: 0, fixed: 0 };
+    return sendJSON(res, 200, { ...stats, failures, tickets });
   }
 
   if (url.pathname === '/api/stats/templates' && req.method === 'GET') {
@@ -1700,6 +1709,26 @@ const server = createServer(async (req, res) => {
     const shares = await getJobShares(taskId);
     const isOwner = job.userId === user.id || user.role === 1;
     return sendJSON(res, 200, { shared: isOwner ? shares : shares.filter(s => s.userId === user.id) });
+  }
+
+  if (url.pathname.match(/^\/api\/tasks\/[^/]+\/report$/) && req.method === 'POST') {
+    const user = await authWithPerm(req, res, 'tasks.view');
+    if (!user) return;
+    const taskId = url.pathname.split('/')[3];
+    const body = await readBodyText(req, 1024 * 1024);
+    let payload;
+    try { payload = JSON.parse(body); } catch { payload = {}; }
+    const job = (await getJobs(user.id, user.role === 1, { includeShared: true, companyId: user.company_id || null })).find(j => j.id === taskId);
+    if (!job) return sendJSON(res, 404, { error: 'Task not found' });
+    if (job.userId !== user.id) return sendJSON(res, 403, { error: 'Only the task owner can report this task' });
+    if (job.status !== 'done' && job.status !== 'error') return sendJSON(res, 400, { error: 'Only completed or failed tasks can be reported' });
+    const extractedAll = payload.extractedAll === true || payload.extractedAll === 'true';
+    const accurate = payload.accurate === true || payload.accurate === 'true';
+    const comment = (payload.comment || '').toString().trim();
+    if (!comment) return sendJSON(res, 400, { error: 'Please describe the issue' });
+    const inserted = await reportJob(taskId, { extractedAll, accurate, comment });
+    if (!inserted) return sendJSON(res, 400, { error: 'This task has already been reported' });
+    return sendJSON(res, 200, { success: true });
   }
 
   if (url.pathname.match(/^\/api\/tasks\/[^/]+\/file$/) && req.method === 'GET') {
@@ -1853,6 +1882,34 @@ const server = createServer(async (req, res) => {
     const newJobId = crypto.randomBytes(8).toString('hex');
     const started = await startAsyncPipeline(newJobId, rerunFiles, fields, user, model, { reuseCore, uploadStartTs: Date.now() });
     return sendJSON(res, 200, { jobId: newJobId, rerunOf: taskId, ...started });
+  }
+
+  if (url.pathname === '/api/reports' && req.method === 'GET') {
+    const user = await authGuard(req, res);
+    if (!user || user.role !== 1) return sendJSON(res, 403, { error: 'Admin only' });
+    const filter = {
+      status: url.searchParams.get('status') || undefined,
+      priority: url.searchParams.get('priority') || undefined,
+      q: url.searchParams.get('q')?.trim() || undefined,
+    };
+    return sendJSON(res, 200, await getReports(filter));
+  }
+
+  if (url.pathname.match(/^\/api\/reports\/[^/]+$/) && req.method === 'PUT') {
+    const user = await authGuard(req, res);
+    if (!user || user.role !== 1) return sendJSON(res, 403, { error: 'Admin only' });
+    const jobId = url.pathname.split('/').pop();
+    const body = await readBodyText(req, 1024 * 1024);
+    let data;
+    try { data = JSON.parse(body); } catch { data = {}; }
+    if (data.status !== undefined && !['open', 'fixed'].includes(data.status)) return sendJSON(res, 400, { error: 'Invalid status' });
+    if (data.priority !== undefined && !['High', 'Medium', 'Low', '', null].includes(data.priority)) return sendJSON(res, 400, { error: 'Invalid priority' });
+    const updates = {};
+    if (data.priority !== undefined) updates.priority = data.priority || null;
+    if (data.status !== undefined) updates.status = data.status;
+    const updated = await updateReport(jobId, updates);
+    if (!updated) return sendJSON(res, 404, { error: 'Report not found' });
+    return sendJSON(res, 200, { success: true });
   }
 
   if (url.pathname === '/api/login' && req.method === 'POST') {

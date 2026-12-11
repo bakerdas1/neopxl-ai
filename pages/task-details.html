@@ -67,6 +67,7 @@
   <h1 id="taskTitle">Loading…</h1>
   <span class="task-card-status ts-progress" id="taskStatus">—</span>
   <button class="btn btn-secondary btn-sm" id="shareTaskBtn" style="display:none" onclick="openShareModal()">Share</button>
+  <button class="btn btn-secondary btn-sm" id="reportTaskBtn" style="display:none" onclick="openReportModal()">Report Issue</button>
   <button class="btn btn-secondary btn-sm" id="rerunTaskBtn" style="display:none" onclick="openRerunModal()">Re-run</button>
   <button class="btn btn-danger btn-sm" id="deleteTaskBtn" style="display:none" onclick="deleteTask()">Delete</button>
 </div>
@@ -108,6 +109,10 @@
         <div class="detail-meta-row"><span class="meta-label">Parser</span><span class="meta-value" id="metaParser">—</span></div>
         <div class="detail-meta-row"><span class="meta-label">User</span><span class="meta-value" id="metaUser">—</span></div>
         <div class="detail-meta-row" id="metaSharedByRow" style="display:none"><span class="meta-label">Shared with you by</span><span class="meta-value" id="metaSharedBy">—</span></div>
+        <div class="detail-meta-row" id="metaReportRow" style="display:none"><span class="meta-label">Report</span><span class="meta-value" id="metaReportStatus">—</span></div>
+        <div class="detail-meta-row" id="metaReportPriorityRow" style="display:none"><span class="meta-label">Priority</span><span class="meta-value" id="metaReportPriority">—</span></div>
+        <div class="detail-meta-row" id="metaReportAnswersRow" style="display:none"><span class="meta-label">Line items / Accurate</span><span class="meta-value" id="metaReportAnswers">—</span></div>
+        <div class="detail-meta-row" id="metaReportCommentRow" style="display:none"><span class="meta-label">Issue</span><span class="meta-value" id="metaReportComment">—</span></div>
         <div class="detail-meta-row"><span class="meta-label">Created</span><span class="meta-value" id="metaCreated">—</span></div>
         <div class="detail-meta-row"><span class="meta-label">Completed</span><span class="meta-value" id="metaCompleted">—</span></div>
       </div>
@@ -173,6 +178,35 @@
   </div>
 </div>
 
+<div class="modal-overlay" id="reportModalOverlay">
+  <div class="modal" style="max-width:520px">
+    <button class="modal-close" onclick="closeReportModal()">×</button>
+    <h3>Report extraction issue</h3>
+    <div class="form-group" style="margin-top:var(--spacing-md)">
+      <label>Extracted All Line Items?</label>
+      <div style="display:flex;gap:18px;margin-top:4px">
+        <label style="display:flex;align-items:center;gap:6px;font-size:13px;cursor:pointer"><input type="radio" name="reportExtractedAll" value="yes" style="width:auto;margin:0"> Yes</label>
+        <label style="display:flex;align-items:center;gap:6px;font-size:13px;cursor:pointer"><input type="radio" name="reportExtractedAll" value="no" checked style="width:auto;margin:0"> No</label>
+      </div>
+    </div>
+    <div class="form-group">
+      <label>Line items and invoice details are Accurate?</label>
+      <div style="display:flex;gap:18px;margin-top:4px">
+        <label style="display:flex;align-items:center;gap:6px;font-size:13px;cursor:pointer"><input type="radio" name="reportAccurate" value="yes" style="width:auto;margin:0"> Yes</label>
+        <label style="display:flex;align-items:center;gap:6px;font-size:13px;cursor:pointer"><input type="radio" name="reportAccurate" value="no" checked style="width:auto;margin:0"> No</label>
+      </div>
+    </div>
+    <div class="form-group">
+      <label>What is the issue exactly?</label>
+      <textarea id="reportComment" rows="4" placeholder="Describe the extraction problem…"></textarea>
+    </div>
+    <div style="display:flex;gap:8px;margin-top:var(--spacing-md)">
+      <button class="btn btn-primary" id="confirmReportBtn" onclick="submitReport()">Submit Report</button>
+      <button class="btn btn-secondary" onclick="closeReportModal()">Cancel</button>
+    </div>
+  </div>
+</div>
+
 <script>
 const taskId = location.pathname.split('/').filter(Boolean).pop();
 const pageToken = localStorage.getItem('neopxl_token') || '';
@@ -189,6 +223,11 @@ function applyTaskDetailPerms() {
   if (del) del.style.display = (p['tasks.delete'] && (isOwner || isAdminUser)) ? '' : 'none';
   const share = document.getElementById('shareTaskBtn');
   if (share) share.style.display = isOwner ? '' : 'none';
+  const report = document.getElementById('reportTaskBtn');
+  if (report) {
+    const canReport = isOwner && (job.status === 'done' || job.status === 'error') && !job.reportStatus;
+    report.style.display = canReport ? '' : 'none';
+  }
   if (taskRendered) {
     const canRerun = (job.storedFiles && job.storedFiles.length > 0) && job.templateName !== 'schema-generation';
     document.getElementById('rerunTaskBtn').style.display = (canRerun && p['tasks.rerun'] && (isOwner || isAdminUser)) ? '' : 'none';
@@ -197,11 +236,19 @@ function applyTaskDetailPerms() {
 if (window.PERMS && Object.keys(window.PERMS).length) applyTaskDetailPerms();
 else window.addEventListener('permsready', applyTaskDetailPerms);
 
-function updateTaskStatusBadge(status, statusMessage) {
+function updateTaskStatusBadge(job) {
   const st = document.getElementById('taskStatus');
-  const label = status === 'in-progress' ? (SPINNER_SVG + '<span class="status-msg">' + esc(statusMessage || 'Processing…') + '</span>') : esc((status !== 'done' && status !== 'error' && statusMessage ? statusMessage : status).toUpperCase());
-  st.className = 'task-card-status ts-' + (status === 'done' ? 'done' : status === 'error' ? 'error' : 'progress');
-  if (st.innerHTML !== label) st.innerHTML = label;
+  const s = job.displayStatus || job.status || 'in-progress';
+  let cls = 'progress', label = null;
+  if (s === 'done') { cls = 'done'; label = 'DONE'; }
+  else if (s === 'error') { cls = 'error'; label = 'ERROR'; }
+  else if (s === 'done-reported') { cls = 'done-reported'; label = 'DONE - REPORTED'; }
+  else if (s === 'error-reported') { cls = 'error-reported'; label = 'ERROR - REPORTED'; }
+  else if (s === 'fixed') { cls = 'fixed'; label = 'FIXED'; }
+  else if (s === 'reported') { cls = 'done-reported'; label = 'REPORTED'; }
+  st.className = 'task-card-status ts-' + cls;
+  const inner = label ? esc(label) : (SPINNER_SVG + '<span class="status-msg">' + esc(job.statusMessage || 'Processing…') + '</span>');
+  if (st.innerHTML !== inner) st.innerHTML = inner;
 }
 
 async function loadTask() {
@@ -225,7 +272,7 @@ async function loadTask() {
   if (taskRendered && !terminal) {
     // Silent refresh while still running: update the status badge and, once
     // parsing has produced the markdown, surface it in the Markdown tab.
-    updateTaskStatusBadge(status, job.statusMessage);
+    updateTaskStatusBadge(job);
     const mdEl = document.getElementById('markdownPre');
     if (data && data.markdown && (mdEl.textContent === '(none)' || mdEl.textContent === 'Loading…')) {
       mdEl.textContent = data.markdown;
@@ -236,7 +283,7 @@ async function loadTask() {
 
   taskRendered = true;
   document.getElementById('taskTitle').textContent = (job.fileName || 'Task ' + taskId).slice(0, 60);
-  updateTaskStatusBadge(status, job.statusMessage);
+  updateTaskStatusBadge(job);
   applyTaskDetailPerms();
   const canRerun = (job.storedFiles && job.storedFiles.length > 0) && job.templateName !== 'schema-generation';
   const isOwner = job.userId === currentUser.id || currentUser.role === 1;
@@ -253,7 +300,8 @@ async function loadTask() {
     document.getElementById('metaAdditionalPromptRow').style.display = '';
     document.getElementById('metaAdditionalPrompt').textContent = job.additionalPrompt;
   }
-  document.getElementById('metaStatus').textContent = status.toUpperCase();
+  const displayStatus = job.displayStatus || job.status;
+  document.getElementById('metaStatus').textContent = ({ done: 'DONE', error: 'ERROR', 'done-reported': 'DONE - REPORTED', 'error-reported': 'ERROR - REPORTED', fixed: 'FIXED', reported: 'REPORTED' }[displayStatus] || displayStatus.toUpperCase());
   document.getElementById('metaTemplate').textContent = job.templateName || '—';
   const modelName = job.model || null;
   document.getElementById('metaModel').textContent = modelName
@@ -271,6 +319,17 @@ async function loadTask() {
     document.getElementById('metaSharedBy').textContent = (job.sharedToMe.sharedByName || 'a colleague') + (when ? ' on ' + when : '');
   } else {
     sharedByRow.style.display = 'none';
+  }
+  const reportStatus = job.reportStatus;
+  document.getElementById('metaReportRow').style.display = reportStatus ? '' : 'none';
+  document.getElementById('metaReportAnswersRow').style.display = reportStatus ? '' : 'none';
+  document.getElementById('metaReportCommentRow').style.display = reportStatus ? '' : 'none';
+  document.getElementById('metaReportPriorityRow').style.display = (reportStatus && job.reportPriority) ? '' : 'none';
+  if (reportStatus) {
+    document.getElementById('metaReportStatus').textContent = reportStatus === 'fixed' ? 'Fixed' : 'Open';
+    document.getElementById('metaReportPriority').textContent = job.reportPriority || '—';
+    document.getElementById('metaReportAnswers').textContent = (job.reportExtractedAll ? 'Yes' : 'No') + ' / ' + (job.reportAccurate ? 'Yes' : 'No');
+    document.getElementById('metaReportComment').textContent = job.reportComment || '—';
   }
   document.getElementById('metaCreated').textContent = job.createdAt ? new Date(job.createdAt).toLocaleString() : '—';
   document.getElementById('metaCompleted').textContent = job.completedAt ? new Date(job.completedAt).toLocaleString() : '—';
@@ -628,6 +687,9 @@ document.addEventListener('DOMContentLoaded', () => {
   document.getElementById('shareModalOverlay').addEventListener('click', e => {
     if (e.target === e.currentTarget) closeShareModal();
   });
+  document.getElementById('reportModalOverlay').addEventListener('click', e => {
+    if (e.target === e.currentTarget) closeReportModal();
+  });
 });
 
 function openRerunModal() {
@@ -722,6 +784,38 @@ async function submitShare() {
 
 function closeShareModal() {
   document.getElementById('shareModalOverlay').style.display = 'none';
+}
+
+function openReportModal() {
+  document.getElementById('reportModalOverlay').style.display = 'flex';
+}
+
+function closeReportModal() {
+  document.getElementById('reportModalOverlay').style.display = 'none';
+}
+
+async function submitReport() {
+  const btn = document.getElementById('confirmReportBtn');
+  const extractedEl = document.querySelector('input[name="reportExtractedAll"]:checked');
+  const accurateEl = document.querySelector('input[name="reportAccurate"]:checked');
+  const comment = document.getElementById('reportComment').value.trim();
+  if (!comment) { alert('Please describe the issue'); return; }
+  btn.disabled = true; btn.textContent = 'Submitting…';
+  try {
+    const r = await apiFetch('/api/tasks/' + taskId + '/report', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ extractedAll: extractedEl ? extractedEl.value === 'yes' : false, accurate: accurateEl ? accurateEl.value === 'yes' : false, comment }),
+    });
+    const d = await r.json().catch(() => ({}));
+    if (!r.ok) { alert('Report failed: ' + (d.error || 'Unknown error')); btn.disabled = false; btn.textContent = 'Submit Report'; return; }
+    closeReportModal();
+    btn.disabled = false; btn.textContent = 'Submit Report';
+    loadTask();
+  } catch (e) {
+    alert('Report failed: ' + e.message);
+    btn.disabled = false; btn.textContent = 'Submit Report';
+  }
 }
 
 loadTask();

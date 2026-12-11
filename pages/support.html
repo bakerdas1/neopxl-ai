@@ -1,0 +1,133 @@
+<style>
+.support-toolbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:var(--spacing-md)}
+.support-search{position:relative}
+.support-search svg{position:absolute;left:11px;top:50%;transform:translateY(-50%);width:15px;height:15px;color:var(--slate);pointer-events:none}
+.support-search input{padding:7px 12px 7px 34px;border:1px solid var(--hairline-strong);border-radius:var(--rounded-full);font-family:var(--font-family);font-size:13px;color:var(--ink);background:var(--canvas);width:230px}
+.support-search input:focus{outline:none;border-color:var(--brand-green-dark);box-shadow:0 0 0 3px var(--focus-ring)}
+.support-select{padding:7px 12px;border:1px solid var(--hairline-strong);border-radius:var(--rounded-full);font-family:var(--font-family);font-size:13px;color:var(--ink);background:var(--canvas);cursor:pointer}
+.support-select:focus{outline:none;border-color:var(--brand-green-dark)}
+.support-table-wrap{background:var(--canvas);border:1px solid var(--hairline);border-radius:var(--rounded-lg);box-shadow:var(--shadow-card);overflow:auto}
+.support-table{width:100%;border-collapse:collapse;min-width:760px}
+.support-table th{text-align:left;font-size:11px;text-transform:uppercase;letter-spacing:.5px;color:var(--steel);font-weight:600;padding:10px 14px;border-bottom:1px solid var(--hairline-strong);white-space:nowrap}
+.support-table td{padding:12px 14px;border-bottom:1px solid var(--hairline-soft);font-size:13px;vertical-align:top}
+.support-table tr:last-child td{border-bottom:none}
+.support-yn{display:inline-block;padding:1px 8px;border-radius:999px;font-size:11px;font-weight:600}
+.support-yn.yes{background:rgba(0,237,100,0.1);color:var(--brand-green-dark)}
+.support-yn.no{background:rgba(219,48,48,0.1);color:#DB3030}
+.support-cell-select{padding:5px 8px;border:1px solid var(--hairline-strong);border-radius:var(--rounded-sm);font-family:var(--font-family);font-size:12px;color:var(--ink);background:var(--canvas);cursor:pointer}
+.support-empty{text-align:center;padding:var(--spacing-xxl);color:var(--steel)}
+</style>
+
+<div class="topbar">
+  <h1>Support</h1>
+</div>
+
+<div class="support-toolbar">
+  <div class="support-search">
+    <svg fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="m21 21-5.197-5.197m0 0A7.5 7.5 0 1 0 5.196 5.196a7.5 7.5 0 0 0 10.607 10.607Z"/></svg>
+    <input type="text" id="supportSearch" placeholder="Search job, file, issue…" oninput="debouncedLoad()">
+  </div>
+  <select id="supportStatus" class="support-select" onchange="loadReports()">
+    <option value="">All statuses</option>
+    <option value="open">Open</option>
+    <option value="fixed">Fixed</option>
+  </select>
+  <select id="supportPriority" class="support-select" onchange="loadReports()">
+    <option value="">All priorities</option>
+    <option value="High">High</option>
+    <option value="Medium">Medium</option>
+    <option value="Low">Low</option>
+  </select>
+</div>
+
+<div class="support-table-wrap">
+  <table class="support-table">
+    <thead>
+      <tr>
+        <th>Job</th>
+        <th>Issue</th>
+        <th>Extracted All</th>
+        <th>Accurate</th>
+        <th>Priority</th>
+        <th>Status</th>
+        <th>Reported</th>
+      </tr>
+    </thead>
+    <tbody id="supportRows"></tbody>
+  </table>
+</div>
+<div class="support-empty" id="supportEmpty" style="display:none">No reports yet</div>
+
+<script>
+let searchTimer = null;
+function debouncedLoad() {
+  if (searchTimer) clearTimeout(searchTimer);
+  searchTimer = setTimeout(loadReports, 300);
+}
+
+async function loadReports() {
+  const p = new URLSearchParams();
+  const q = document.getElementById('supportSearch').value.trim();
+  const status = document.getElementById('supportStatus').value;
+  const priority = document.getElementById('supportPriority').value;
+  if (q) p.set('q', q);
+  if (status) p.set('status', status);
+  if (priority) p.set('priority', priority);
+  const reports = await apiFetch('/api/reports?' + p.toString()).then(r => r.ok ? r.json() : []).catch(() => []);
+  renderReports(reports || []);
+}
+
+function renderReports(reports) {
+  const tbody = document.getElementById('supportRows');
+  const empty = document.getElementById('supportEmpty');
+  if (!reports.length) {
+    tbody.innerHTML = '';
+    empty.style.display = '';
+    return;
+  }
+  empty.style.display = 'none';
+  tbody.innerHTML = reports.map(r => {
+    const reported = r.reportCreatedAt ? new Date(r.reportCreatedAt).toLocaleString() : '—';
+    const jobCell = r.jobExists
+      ? `<a href="/tasks/${encodeURIComponent(r.id)}" style="color:var(--brand-green-dark);text-decoration:none;font-weight:600">${esc(r.fileName || 'Untitled')}</a>`
+      : `<span style="font-weight:600;color:var(--ink)">${esc(r.id)}</span> <span style="font-size:11px;color:var(--steel)">(task no longer exists)</span>`;
+    return `<tr>
+      <td>
+        <div>${jobCell}</div>
+        <div style="font-size:11px;color:var(--steel);margin-top:2px"><code>${esc(r.id)}</code></div>
+      </td>
+      <td style="max-width:380px;line-height:1.5">${esc(r.reportComment || '—')}</td>
+      <td><span class="support-yn ${r.reportExtractedAll ? 'yes' : 'no'}">${r.reportExtractedAll ? 'Yes' : 'No'}</span></td>
+      <td><span class="support-yn ${r.reportAccurate ? 'yes' : 'no'}">${r.reportAccurate ? 'Yes' : 'No'}</span></td>
+      <td>
+        <select class="support-cell-select" data-field="priority" onchange="updateReport('${esc(r.id)}', this)">
+          <option value="" ${!r.reportPriority ? 'selected' : ''}>—</option>
+          <option value="High" ${r.reportPriority === 'High' ? 'selected' : ''}>High</option>
+          <option value="Medium" ${r.reportPriority === 'Medium' ? 'selected' : ''}>Medium</option>
+          <option value="Low" ${r.reportPriority === 'Low' ? 'selected' : ''}>Low</option>
+        </select>
+      </td>
+      <td>
+        <select class="support-cell-select" data-field="status" onchange="updateReport('${esc(r.id)}', this)">
+          <option value="open" ${r.reportStatus === 'open' ? 'selected' : ''}>Open</option>
+          <option value="fixed" ${r.reportStatus === 'fixed' ? 'selected' : ''}>Fixed</option>
+        </select>
+      </td>
+      <td style="white-space:nowrap;color:var(--slate)">${esc(reported)}</td>
+    </tr>`;
+  }).join('');
+}
+
+async function updateReport(jobId, sel) {
+  const field = sel.getAttribute('data-field');
+  const body = field === 'priority' ? { priority: sel.value } : { status: sel.value };
+  const r = await apiFetch('/api/reports/' + jobId, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+  if (!r.ok) {
+    const d = await r.json().catch(() => ({}));
+    alert('Update failed: ' + (d.error || 'Unknown error'));
+  }
+  loadReports();
+}
+
+loadReports();
+</script>

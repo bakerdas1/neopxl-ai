@@ -8,7 +8,29 @@ function jsonb(v) {
   return v === undefined || v === null ? null : JSON.stringify(v);
 }
 
+const REPORT_COLS = 'r.extracted_all AS report_extracted_all, r.accurate AS report_accurate, r.comment AS report_comment, r.priority AS report_priority, r.status AS report_status, r.created_at AS report_created_at';
+const REPORT_JOIN = 'LEFT JOIN job_reports r ON r.job_id = j.id';
+
 export async function loadStore() {}
+
+function displayStatusOf(r) {
+  if (r.report_status === 'fixed') return 'fixed';
+  if (r.report_status === 'open') {
+    return r.status === 'done' ? 'done-reported' : r.status === 'error' ? 'error-reported' : 'reported';
+  }
+  return r.status || 'in-progress';
+}
+
+/** Classify a raw job error message into a root-cause bucket for the dashboard. */
+export function categorizeError(errText) {
+  const msg = String(errText || '').toLowerCase();
+  if (!msg) return 'other';
+  if (/402|429|payment required|quota|credits?\s*(exhausted|expired|exceeded|depleted)|insufficient (credit|quota|balance)|rate limit/i.test(msg)) return 'credit';
+  if (/server restarted|killed|interrupted|terminated|aborted|timeout|timed out/i.test(msg)) return 'interrupted';
+  if (/extracted no data|text-only|scanned|enoent|no such file|parse|conversion|markdown|pymupdf|docling|\bocr\b/i.test(msg)) return 'parsing';
+  if (/gemini|google|openai|anthropic|\bmodel\b|provider|llm|ollama|generation|base_url|nuextract|gemma|qwen|runaway/i.test(msg)) return 'llm';
+  return 'other';
+}
 
 function rowToJob(r) {
   if (!r) return null;
@@ -17,6 +39,7 @@ function rowToJob(r) {
     fileName: r.file_name || '',
     pages: r.pages || 0,
     status: r.status || 'in-progress',
+    displayStatus: displayStatusOf(r),
     timing: r.timing || {},
     tokens: r.tokens || {},
     cost: r.cost || {},
@@ -38,6 +61,12 @@ function rowToJob(r) {
     statusMessage: r.status_message ?? null,
     resultData: r.result_data ?? null,
     storedFiles: r.stored_files ?? null,
+    reportExtractedAll: r.report_extracted_all ?? null,
+    reportAccurate: r.report_accurate ?? null,
+    reportComment: r.report_comment ?? null,
+    reportPriority: r.report_priority ?? null,
+    reportStatus: r.report_status ?? null,
+    reportCreatedAt: r.report_created_at == null ? null : Number(r.report_created_at),
   };
 }
 
@@ -129,9 +158,9 @@ export async function updateJob(jobId, updates) {
 }
 
 export async function getJobs(userId, isAdmin, opts = {}) {
-  const cols = 'j.id, j.file_name, j.pages, j.status, j.timing, j.tokens, j.cost, j.gemini_calls, j.schema, j.filter, j.additional_prompt, j.model, j.template_name, j.user_id, j.api_key_name, j.created_at, j.completed_at, j.error, j.status_message, j.stored_files, u.email AS user_email, u.first_name AS user_first_name, u.last_name AS user_last_name';
+  const cols = `j.id, j.file_name, j.pages, j.status, j.timing, j.tokens, j.cost, j.gemini_calls, j.schema, j.filter, j.additional_prompt, j.model, j.template_name, j.user_id, j.api_key_name, j.created_at, j.completed_at, j.error, j.status_message, j.stored_files, ${REPORT_COLS}, u.email AS user_email, u.first_name AS user_first_name, u.last_name AS user_last_name`;
   if (isAdmin) {
-    const q = await pool.query(`SELECT ${cols} FROM jobs j LEFT JOIN users u ON u.id = j.user_id ORDER BY j.created_at DESC`);
+    const q = await pool.query(`SELECT ${cols} FROM jobs j LEFT JOIN users u ON u.id = j.user_id ${REPORT_JOIN} ORDER BY j.created_at DESC`);
     return q.rows.map(rowToJob);
   }
   const { includeShared = false, companyId = null } = opts;
@@ -141,15 +170,15 @@ export async function getJobs(userId, isAdmin, opts = {}) {
     params.push(companyId);
     sharedClause = ` OR EXISTS (SELECT 1 FROM job_shares s WHERE s.job_id = j.id AND s.shared_with_user_id = $1 AND u.company_id = $${params.length})`;
   }
-  const q = await pool.query(`SELECT ${cols} FROM jobs j LEFT JOIN users u ON u.id = j.user_id WHERE j.user_id = $1 OR j.user_id = $2${sharedClause} ORDER BY j.created_at DESC`, params);
+  const q = await pool.query(`SELECT ${cols} FROM jobs j LEFT JOIN users u ON u.id = j.user_id ${REPORT_JOIN} WHERE j.user_id = $1 OR j.user_id = $2${sharedClause} ORDER BY j.created_at DESC`, params);
   return q.rows.map(rowToJob);
 }
 
 export async function getRecentJobs(limit, userId, isAdmin) {
-  const cols = 'j.id, j.file_name, j.pages, j.status, j.timing, j.tokens, j.cost, j.gemini_calls, j.schema, j.filter, j.additional_prompt, j.model, j.template_name, j.user_id, j.api_key_name, j.created_at, j.completed_at, j.error, j.status_message, j.stored_files, u.email AS user_email, u.first_name AS user_first_name, u.last_name AS user_last_name';
+  const cols = `j.id, j.file_name, j.pages, j.status, j.timing, j.tokens, j.cost, j.gemini_calls, j.schema, j.filter, j.additional_prompt, j.model, j.template_name, j.user_id, j.api_key_name, j.created_at, j.completed_at, j.error, j.status_message, j.stored_files, ${REPORT_COLS}, u.email AS user_email, u.first_name AS user_first_name, u.last_name AS user_last_name`;
   const base = isAdmin
-    ? `SELECT ${cols} FROM jobs j LEFT JOIN users u ON u.id = j.user_id`
-    : `SELECT ${cols} FROM jobs j LEFT JOIN users u ON u.id = j.user_id WHERE j.user_id = $1 OR j.user_id = $2`;
+    ? `SELECT ${cols} FROM jobs j LEFT JOIN users u ON u.id = j.user_id ${REPORT_JOIN}`
+    : `SELECT ${cols} FROM jobs j LEFT JOIN users u ON u.id = j.user_id ${REPORT_JOIN} WHERE j.user_id = $1 OR j.user_id = $2`;
   const params = isAdmin ? [] : [userId, 'system'];
   const r = await pool.query(`${base} ORDER BY j.created_at DESC LIMIT $${params.length + 1}`, [...params, limit]);
   return r.rows.map(rowToJob);
@@ -168,8 +197,17 @@ function buildJobFilterClause(filter, params) {
     conds.push(`(j.file_name ILIKE $${i} OR j.id::text ILIKE $${i} OR j.template_name ILIKE $${i} OR u.email ILIKE $${i} OR CONCAT(COALESCE(u.first_name,''),' ',COALESCE(u.last_name,'')) ILIKE $${i})`);
   }
   if (filter.status) {
-    params.push(filter.status);
-    conds.push(`j.status = $${params.length}`);
+    if (filter.status === 'reported') {
+      conds.push("r.status = 'open'");
+    } else if (filter.status === 'fixed') {
+      conds.push("r.status = 'fixed'");
+    } else {
+      params.push(filter.status);
+      conds.push(`j.status = $${params.length}`);
+      if (filter.status === 'done' || filter.status === 'error') {
+        conds.push('r.job_id IS NULL');
+      }
+    }
   }
   const tpl = (filter.tpl || []).filter(Boolean);
   if (tpl.length) {
@@ -197,13 +235,13 @@ function buildJobFilterClause(filter, params) {
 }
 
 export async function getJobCards(userId, isAdmin, limit, offset, filter = {}) {
-  const cols = 'j.id, j.file_name, j.pages, j.status, j.timing, j.cost, j.gemini_calls, j.template_name, j.status_message, j.created_at, u.email AS user_email, u.first_name AS user_first_name, u.last_name AS user_last_name';
+  const cols = `j.id, j.file_name, j.pages, j.status, j.timing, j.cost, j.gemini_calls, j.template_name, j.status_message, j.created_at, ${REPORT_COLS}, u.email AS user_email, u.first_name AS user_first_name, u.last_name AS user_last_name`;
   const params = [];
   const conds = [];
   if (!isAdmin) { params.push(userId, 'system'); conds.push('(j.user_id = $1 OR j.user_id = $2)'); }
   conds.push(...buildJobFilterClause(filter, params));
   const where = conds.length ? ' WHERE ' + conds.join(' AND ') : '';
-  let sql = `SELECT ${cols} FROM jobs j LEFT JOIN users u ON u.id = j.user_id${where} ORDER BY j.created_at DESC`;
+  let sql = `SELECT ${cols} FROM jobs j LEFT JOIN users u ON u.id = j.user_id ${REPORT_JOIN}${where} ORDER BY j.created_at DESC`;
   if (limit) {
     params.push(limit);
     sql += ` LIMIT $${params.length}`;
@@ -231,7 +269,7 @@ export async function getJobCounts(userId, isAdmin, filter = {}) {
   fConds.push(...buildJobFilterClause(filter, fParams));
   const fWhere = fConds.length ? ' WHERE ' + fConds.join(' AND ') : '';
   const rf = await pool.query(
-    `SELECT COUNT(*)::int AS c FROM jobs j LEFT JOIN users u ON u.id = j.user_id${fWhere}`,
+    `SELECT COUNT(*)::int AS c FROM jobs j LEFT JOIN users u ON u.id = j.user_id ${REPORT_JOIN}${fWhere}`,
     fParams
   );
   return { total: r.rows[0].total, schemaGen: r.rows[0].schema_gen, filteredTotal: rf.rows[0].c };
@@ -293,11 +331,11 @@ export async function getShareForUser(jobId, userId) {
 
 export async function getSharedJobCards(userId, companyId, limit, offset, filter = {}) {
   if (!companyId) return [];
-  const cols = 'j.id, j.file_name, j.pages, j.status, j.timing, j.cost, j.gemini_calls, j.template_name, j.status_message, j.created_at, u.email AS user_email, u.first_name AS user_first_name, u.last_name AS user_last_name, s.created_at AS shared_at, sb.first_name AS shared_by_first_name, sb.last_name AS shared_by_last_name, sb.email AS shared_by_email';
+  const cols = `j.id, j.file_name, j.pages, j.status, j.timing, j.cost, j.gemini_calls, j.template_name, j.status_message, j.created_at, ${REPORT_COLS}, u.email AS user_email, u.first_name AS user_first_name, u.last_name AS user_last_name, s.created_at AS shared_at, sb.first_name AS shared_by_first_name, sb.last_name AS shared_by_last_name, sb.email AS shared_by_email`;
   const params = [userId, companyId];
   const conds = ['s.shared_with_user_id = $1', 'u.company_id = $2'];
   conds.push(...buildJobFilterClause(filter, params));
-  let sql = `SELECT ${cols} FROM job_shares s JOIN jobs j ON j.id = s.job_id LEFT JOIN users u ON u.id = j.user_id LEFT JOIN users sb ON sb.id = s.shared_by_user_id WHERE ${conds.join(' AND ')} ORDER BY j.created_at DESC`;
+  let sql = `SELECT ${cols} FROM job_shares s JOIN jobs j ON j.id = s.job_id LEFT JOIN users u ON u.id = j.user_id LEFT JOIN users sb ON sb.id = s.shared_by_user_id ${REPORT_JOIN} WHERE ${conds.join(' AND ')} ORDER BY j.created_at DESC`;
   if (limit) {
     params.push(limit);
     sql += ` LIMIT $${params.length}`;
@@ -328,6 +366,59 @@ export async function getSharedJobCounts(userId, companyId, filter = {}) {
     fParams
   );
   return { total: r.rows[0].total, filteredTotal: rf.rows[0].c };
+}
+
+export async function reportJob(jobId, report) {
+  const r = await pool.query(
+    `INSERT INTO job_reports (job_id, extracted_all, accurate, comment, priority, status, created_at)
+     VALUES ($1, $2, $3, $4, NULL, 'open', $5)
+     ON CONFLICT (job_id) DO NOTHING RETURNING job_id`,
+    [jobId, report.extractedAll ? true : false, report.accurate ? true : false, report.comment || '', Date.now()]
+  );
+  return r.rows[0] ? r.rows[0].job_id : null;
+}
+
+export async function updateReport(jobId, updates) {
+  const cols = [];
+  const vals = [];
+  if (updates.priority !== undefined) { cols.push(`priority = $${vals.length + 1}`); vals.push(updates.priority || null); }
+  if (updates.status !== undefined) { cols.push(`status = $${vals.length + 1}`); vals.push(updates.status); }
+  if (!cols.length) return null;
+  const r = await pool.query(`UPDATE job_reports SET ${cols.join(', ')} WHERE job_id = $${vals.length + 1} RETURNING job_id`, [...vals, jobId]);
+  return r.rows[0] ? r.rows[0].job_id : null;
+}
+
+export async function getReports(filter = {}) {
+  const cols = `r.job_id AS id, COALESCE(j.file_name, '') AS file_name, COALESCE(j.pages, 0) AS pages, COALESCE(j.status, 'done') AS status, j.template_name, j.created_at, ${REPORT_COLS}, u.email AS user_email, u.first_name AS user_first_name, u.last_name AS user_last_name, (j.id IS NOT NULL) AS job_exists`;
+  const params = [];
+  const conds = ['1=1'];
+  if (filter.status) { params.push(filter.status); conds.push(`r.status = $${params.length}`); }
+  if (filter.priority) { params.push(filter.priority); conds.push(`r.priority = $${params.length}`); }
+  if (filter.q) { params.push(`%${filter.q}%`); conds.push(`(COALESCE(j.file_name,'') ILIKE $${params.length} OR r.job_id ILIKE $${params.length} OR r.comment ILIKE $${params.length})`); }
+  const q = await pool.query(`SELECT ${cols} FROM job_reports r LEFT JOIN jobs j ON j.id = r.job_id LEFT JOIN users u ON u.id = j.user_id WHERE ${conds.join(' AND ')} ORDER BY r.created_at DESC`, params);
+  return q.rows.map(row => ({ ...rowToJob(row), jobExists: row.job_exists === true }));
+}
+
+export async function getFailureStats(userId, isAdmin) {
+  const q = isAdmin
+    ? await pool.query(`SELECT error FROM jobs WHERE status = 'error'`)
+    : await pool.query(`SELECT error FROM jobs WHERE status = 'error' AND (user_id = $1 OR user_id = $2)`, [userId, 'system']);
+  const counts = { credit: 0, interrupted: 0, parsing: 0, llm: 0, other: 0 };
+  for (const row of q.rows) counts[categorizeError(row.error)] += 1;
+  return [
+    { name: 'Out of credit', key: 'credit', count: counts.credit },
+    { name: 'Interrupted', key: 'interrupted', count: counts.interrupted },
+    { name: 'Parsing', key: 'parsing', count: counts.parsing },
+    { name: 'LLM', key: 'llm', count: counts.llm },
+    { name: 'Other', key: 'other', count: counts.other },
+  ].filter(x => x.count > 0);
+}
+
+export async function getTicketCounts() {
+  const r = await pool.query(
+    `SELECT COUNT(*) FILTER (WHERE status = 'open')::int AS open, COUNT(*) FILTER (WHERE status = 'fixed')::int AS fixed FROM job_reports`
+  );
+  return { open: r.rows[0].open, fixed: r.rows[0].fixed };
 }
 
 export async function getStats(userId, isAdmin) {

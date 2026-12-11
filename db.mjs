@@ -102,6 +102,17 @@ CREATE TABLE IF NOT EXISTS job_shares (
 );
 CREATE INDEX IF NOT EXISTS idx_job_shares_user ON job_shares(shared_with_user_id);
 
+CREATE TABLE IF NOT EXISTS job_reports (
+  job_id TEXT PRIMARY KEY,
+  extracted_all BOOLEAN,
+  accurate BOOLEAN,
+  comment TEXT,
+  priority TEXT,
+  status TEXT NOT NULL DEFAULT 'open',
+  created_at BIGINT
+);
+CREATE INDEX IF NOT EXISTS idx_job_reports_status ON job_reports(status);
+
 CREATE TABLE IF NOT EXISTS app_settings (
   key TEXT PRIMARY KEY,
   value JSONB,

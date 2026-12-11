@@ -7,6 +7,23 @@
   <div class="stat-card"><div class="stat-label">API Calls</div><div class="stat-value" id="statCalls">—</div></div>
 </div>
 
+<div id="analyticsSection" style="display:none;margin-bottom:var(--spacing-lg)">
+  <div style="display:flex;gap:var(--spacing-md);align-items:stretch;flex-wrap:wrap">
+    <div class="settings-card" id="failCard" style="flex:1 1 0%;min-width:300px;padding:var(--spacing-lg)">
+      <div class="section-title" style="font-size:14px;margin-bottom:var(--spacing-md)">Failure Analysis</div>
+      <div id="failBars"></div>
+      <div id="failEmpty" style="text-align:center;color:var(--steel);padding:var(--spacing-md)">No failures</div>
+    </div>
+    <div class="settings-card" id="ticketsCard" style="flex:1 1 0%;min-width:300px;padding:var(--spacing-lg)">
+      <div class="section-title" style="font-size:14px;margin-bottom:var(--spacing-md)">Support Tickets</div>
+      <div style="display:flex;gap:var(--spacing-md);align-items:center;flex-wrap:wrap">
+        <div id="ticketsDonut" style="flex-shrink:0"></div>
+        <div id="ticketsLegend" style="flex:1;min-width:140px"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
 <div id="tplSection" style="display:none;margin-bottom:var(--spacing-lg)">
   <div id="tplWrap" style="display:none;gap:var(--spacing-md);align-items:stretch;flex-wrap:wrap">
     <div class="settings-card" style="flex:1 1 0%;min-width:300px;padding:var(--spacing-lg)">
@@ -48,6 +65,7 @@ async function loadStats() {
   document.getElementById('statFailed').textContent = r.failed||0;
   document.getElementById('statCost').textContent = '$'+(r.totalCost||0).toFixed(4);
   document.getElementById('statCalls').textContent = (r.totalGeminiCalls||0).toLocaleString();
+  renderAnalytics(r);
 
   const tplStats = await apiFetch('/api/stats/templates').then(d=>d.json()).catch(()=>[]);
   if (!tplStats.length) return;
@@ -123,6 +141,57 @@ function renderCostBars(data) {
     '<div class="chart-count">$'+t.cost.toFixed(4)+'</div></div>').join('');
   document.getElementById('costEmpty').style.display = 'none';
   document.getElementById('costBars').style.display = 'block';
+}
+
+function renderAnalytics(r) {
+  const failCard = document.getElementById('failCard');
+  const ticketsCard = document.getElementById('ticketsCard');
+  const failures = r.failures || [];
+  const totalFail = failures.reduce((s, f) => s + f.count, 0);
+  if (!totalFail) {
+    failCard.style.display = 'none';
+  } else {
+    failCard.style.display = '';
+    document.getElementById('failEmpty').style.display = 'none';
+    const max = Math.max(...failures.map(f => f.count), 1);
+    document.getElementById('failBars').innerHTML = failures.map(f =>
+      '<div class="chart-row" data-name="' + esc(f.name) + '"><div class="chart-label">' + esc(f.name) + '</div>' +
+      '<div class="chart-bar-wrap"><div class="chart-bar" style="width:' + Math.max(f.count / max * 100, 1) + '%;background:var(--brand-green-dark)"></div></div>' +
+      '<div class="chart-count">' + f.count + '</div></div>').join('');
+  }
+
+  const tickets = r.tickets || {};
+  const open = tickets.open || 0;
+  const fixed = tickets.fixed || 0;
+  const totalTickets = open + fixed;
+  if (!totalTickets) {
+    ticketsCard.style.display = 'none';
+  } else {
+    ticketsCard.style.display = '';
+    const cx = 100, cy = 100, radius = 80, circ = 2 * Math.PI * radius;
+    const segments = [
+      { name: 'Open', value: open, color: '#DB3030' },
+      { name: 'Fixed', value: fixed, color: '#00ED64' },
+    ].filter(s => s.value > 0);
+    let acc = 0;
+    const segs = segments.map(s => {
+      const len = (s.value / totalTickets) * circ;
+      const off = -(acc / totalTickets) * circ;
+      acc += s.value;
+      return '<circle cx="' + cx + '" cy="' + cy + '" r="' + radius + '" fill="none" stroke="' + s.color + '" stroke-width="26" stroke-dasharray="' + len.toFixed(3) + ' ' + (circ - len).toFixed(3) + '" stroke-dashoffset="' + off.toFixed(3) + '" transform="rotate(-90 ' + cx + ' ' + cy + ')"/>';
+    }).join('');
+    document.getElementById('ticketsDonut').innerHTML =
+      '<svg viewBox="0 0 200 200" width="170" height="170">' + segs +
+      '<text x="' + cx + '" y="' + cy + '" text-anchor="middle" font-size="34" font-weight="700" fill="var(--ink)">' + totalTickets + '</text>' +
+      '<text x="' + cx + '" y="' + (cy + 22) + '" text-anchor="middle" font-size="11" fill="var(--steel)">tickets</text></svg>';
+    document.getElementById('ticketsLegend').innerHTML = segments.map(s =>
+      '<div class="donut-row"><span class="donut-swatch" style="background:' + s.color + '"></span>' +
+      '<span class="donut-name">' + esc(s.name) + '</span>' +
+      '<span class="donut-val">' + s.value + ' · ' + Math.round(s.value / totalTickets * 100) + '%</span></div>').join('');
+  }
+
+  document.getElementById('analyticsSection').style.display =
+    (failCard.style.display === 'none' && ticketsCard.style.display === 'none') ? 'none' : 'block';
 }
 
 loadStats();
