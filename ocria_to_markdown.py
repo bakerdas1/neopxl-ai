@@ -84,7 +84,12 @@ def parse_pdf(path):
             "Install it (pip install liteparse) and either put 'lit' on PATH or set LITEPARSE_BIN."
         )
     proc = subprocess.run(
-        [LIT, "parse", path, "--format", "markdown"],
+        # --keep-headers-footers: OCRia strips page-band header/footer text by
+        # default, but invoice numbers are commonly placed in that top band
+        # (e.g. "Factuur: F100026068003"), so dropping it loses the one field
+        # that matters most. Keep the band and let the extraction model ignore
+        # the small amount of logo/page-number noise that comes with it.
+        [LIT, "parse", path, "--format", "markdown", "--keep-headers-footers"],
         capture_output=True,
         text=True,
         timeout=300,
