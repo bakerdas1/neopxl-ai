@@ -1,12 +1,48 @@
+<style>
+.folder-view { display: flex; flex-direction: column; gap: var(--spacing-md); }
+.bulk-toolbar { display: flex; align-items: center; gap: var(--spacing-sm); flex-wrap: wrap; padding: var(--spacing-sm) var(--spacing-md); border: 1px solid var(--hairline-soft); border-radius: var(--rounded-md); margin-bottom: var(--spacing-md); background: var(--surface-soft); }
+.bulk-toolbar .select-all { display: flex; align-items: center; gap: 6px; font-size: 13px; cursor: pointer; }
+.bulk-toolbar select { padding: 6px 10px; border: 1px solid var(--hairline-strong); border-radius: var(--rounded-sm); font-family: var(--font-family); font-size: 13px; background: var(--canvas); color: var(--ink); }
+.folder { border: 1px solid var(--hairline-soft); border-radius: var(--rounded-lg); overflow: hidden; }
+.folder-header { display: flex; align-items: center; justify-content: space-between; gap: var(--spacing-md); padding: var(--spacing-sm) var(--spacing-md); background: var(--surface-soft); border-bottom: 1px solid var(--hairline-soft); }
+.folder-name { font-weight: 600; font-size: 14px; display: flex; align-items: center; gap: 8px; }
+.folder-count { font-size: 11px; background: rgba(0,237,100,.12); color: var(--brand-green-dark); padding: 1px 8px; border-radius: 999px; font-weight: 600; }
+.folder-actions { display: flex; gap: 6px; }
+.folder-templates { display: flex; flex-direction: column; }
+.folder-empty { padding: var(--spacing-md); color: var(--steel); font-size: 13px; }
+.template-row { display: flex; align-items: center; gap: var(--spacing-md); padding: var(--spacing-sm) var(--spacing-md); border-bottom: 1px solid var(--hairline-soft); }
+.template-row:last-child { border-bottom: none; }
+.template-row input[type=checkbox] { width: 16px; height: 16px; flex-shrink: 0; cursor: pointer; }
+.tpl-info { flex: 1; min-width: 0; }
+.tpl-info strong { display: block; font-size: 13px; }
+.tpl-meta { font-size: 11px; color: var(--steel); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tpl-actions { display: flex; gap: 6px; flex-shrink: 0; }
+</style>
+
 <div class="topbar">
   <h1>Templates</h1>
-  <button class="btn btn-primary" id="newTplBtn" onclick="openTplModal()">
-    <svg fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" style="width:16px;height:16px"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15"/></svg>
-    New Template
-  </button>
+  <div style="display:flex;gap:var(--spacing-sm)">
+    <button class="btn btn-secondary" id="newFolderBtn" onclick="newFolder()">
+      <svg fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" style="width:16px;height:16px"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15"/></svg>
+      New Folder
+    </button>
+    <button class="btn btn-primary" id="newTplBtn" onclick="openTplModal()">
+      <svg fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" style="width:16px;height:16px"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15"/></svg>
+      New Template
+    </button>
+  </div>
 </div>
+
+<div class="bulk-toolbar" id="bulkToolbar">
+  <label class="select-all"><input type="checkbox" id="selectAllChk" onchange="toggleSelectAll(this)"> Select all</label>
+  <select id="moveToSelect" onchange="resetSelectAll()"></select>
+  <button class="btn btn-secondary btn-sm" id="moveSelectedBtn" onclick="moveSelected()">Move selected</button>
+  <button class="btn btn-danger btn-sm" id="deleteSelectedBtn" onclick="deleteSelected()">Delete selected</button>
+  <span id="bulkCount" style="font-size:12px;color:var(--steel)"></span>
+</div>
+
 <div class="settings-card">
-  <div id="templatesList"></div>
+  <div id="templatesList" class="folder-view"></div>
 </div>
 
 <div class="drawer-overlay" id="tplModalOverlay"><div class="drawer">
@@ -15,6 +51,9 @@
   <form id="tplForm" onsubmit="event.preventDefault();saveTemplateHandler()" style="margin-top:var(--spacing-md)">
     <input type="hidden" id="tplEditId">
     <div class="form-group"><label>Template Name</label><input type="text" id="newTplName" placeholder="e.g. Landing Invoices" required></div>
+      <div class="form-group"><label>Parent folder</label>
+        <select id="newTplGroup"><option value="">Uncategorized</option></select>
+      </div>
       <div class="form-group"><label>Schema (JSON)</label><textarea id="newTplSchema" rows="6" placeholder='[{"name":"field","type":"string","description":"..."}]'></textarea></div>
       <div class="form-group"><label>Keep if (rows must contain one of these words)</label><div class="chip-box" id="keepIfChips" data-placeholder="Type a word and press Enter"></div></div>
       <div class="form-group"><label>Drop if (rows containing any of these words are removed)</label><div class="chip-box" id="dropIfChips" data-placeholder="Type a word and press Enter"></div></div>
@@ -51,15 +90,152 @@
 <script>
 const currentUser = JSON.parse(localStorage.getItem('neopxl_user') || '{}');
 
-// Templates
-async function loadTemplateList(){const ts=await apiFetch('/api/templates').then(d=>d.json()).catch(()=>[]);const p=window.PERMS||{};const isAdmin=currentUser.role===1;document.getElementById('templatesList').innerHTML=ts.map(t=>`<div style="display:flex;align-items:center;justify-content:space-between;padding:var(--spacing-sm) var(--spacing-md);border-bottom:1px solid var(--hairline-soft);gap:var(--spacing-md)"><div style="flex:1;min-width:0"><strong>${esc(t.name)}</strong><div style="font-size:11px;color:var(--steel)">${esc(t.id)} · ${t.schema?'Has schema':'No schema'}${t.filter?' + filter':''}${t.dateFormat?' + dates: '+esc(t.dateFormat):''}${t.keywords?' · \''+esc(t.keywords.split(',')[0])+'...\'':''}</div></div>${(isAdmin||p['templates.create'])?`<button class="btn btn-secondary btn-sm" onclick="cloneTpl('${esc(t.id)}')">Clone</button>`:''}${(isAdmin||p['templates.edit'])?`<button class="btn btn-secondary btn-sm" onclick="editTpl('${esc(t.id)}')">Edit</button>`:''}${(isAdmin||p['templates.delete'])?`<button class="btn btn-danger btn-sm" onclick="deleteTpl('${esc(t.id)}')">Delete</button>`:''}</div>`).join('')}
+let groups = [];
+let templates = [];
+
+function perm(key){ const p = window.PERMS || {}; return currentUser.role === 1 || !!p[key]; }
+
+async function loadTemplateList(){
+  const [g, t] = await Promise.all([
+    apiFetch('/api/groups').then(d => d.json()).catch(() => []),
+    apiFetch('/api/templates').then(d => d.json()).catch(() => []),
+  ]);
+  groups = g || [];
+  templates = t || [];
+  render();
+}
+
+function renderMoveDropdown(){
+  const sel = document.getElementById('moveToSelect');
+  const cur = sel.value;
+  sel.innerHTML = '<option value="">Uncategorized</option>' + groups.map(g => `<option value="${esc(g.id)}">${esc(g.name)}</option>`).join('');
+  if (cur !== null) sel.value = cur;
+}
+
+function render(){
+  renderMoveDropdown();
+  const list = document.getElementById('templatesList');
+  const canEdit = perm('templates.edit');
+  const canDelete = perm('templates.delete');
+  const canUpdateGroup = perm('groups.update');
+  const canDeleteGroup = perm('groups.delete');
+
+  let html = '';
+  const uncat = templates.filter(t => !t.groupId);
+  html += folderSection('Uncategorized', null, uncat, { canEdit, canDelete, showFolderActions: false });
+
+  for (const g of groups) {
+    const tpls = templates.filter(t => t.groupId === g.id);
+    html += folderSection(g.name, g.id, tpls, { canEdit, canDelete, showFolderActions: true, count: g.templateCount, canUpdateGroup, canDeleteGroup });
+  }
+  list.innerHTML = html;
+  updateBulkCount();
+}
+
+function folderSection(name, groupId, tpls, o){
+  const actions = o.showFolderActions
+    ? (o.canUpdateGroup ? `<button class="btn btn-secondary btn-sm" onclick="renameFolder('${esc(groupId)}','${esc(name)}')">Rename</button>` : '')
+      + (o.canDeleteGroup ? `<button class="btn btn-danger btn-sm" onclick="deleteFolder('${esc(groupId)}')">Delete</button>` : '')
+    : '';
+  const rows = tpls.map(t => templateRow(t, o)).join('') || '<div class="folder-empty">No templates</div>';
+  return `<div class="folder">
+    <div class="folder-header">
+      <span class="folder-name"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/></svg>${esc(name)} <span class="folder-count">${o.count != null ? o.count : tpls.length}</span></span>
+      <div class="folder-actions">${actions}</div>
+    </div>
+    <div class="folder-templates">${rows}</div>
+  </div>`;
+}
+
+function templateRow(t, o){
+  const canClone = perm('templates.create');
+  return `<div class="template-row">
+    <input type="checkbox" class="tplChk" value="${esc(t.id)}" onchange="updateBulkCount()">
+    <div class="tpl-info">
+      <strong>${esc(t.name)}</strong>
+      <div class="tpl-meta">${esc(t.id)} · ${t.schema?'Has schema':'No schema'}${t.filter?' + filter':''}${t.dateFormat?' + dates: '+esc(t.dateFormat):''}${t.keywords?' · \''+esc(t.keywords.split(',')[0])+'...\'':''}</div>
+    </div>
+    <div class="tpl-actions">
+      ${canClone?`<button class="btn btn-secondary btn-sm" onclick="cloneTpl('${esc(t.id)}')">Clone</button>`:''}
+      ${o.canEdit?`<button class="btn btn-secondary btn-sm" onclick="editTpl('${esc(t.id)}')">Edit</button>`:''}
+      ${o.canDelete?`<button class="btn btn-danger btn-sm" onclick="deleteTpl('${esc(t.id)}')">Delete</button>`:''}
+    </div>
+  </div>`;
+}
+
+function checkedIds(){ return [...document.querySelectorAll('.tplChk:checked')].map(c => c.value); }
+function updateBulkCount(){
+  const n = checkedIds().length;
+  document.getElementById('bulkCount').textContent = n ? `${n} selected` : '';
+  const sel = document.getElementById('selectAllChk');
+  const all = document.querySelectorAll('.tplChk');
+  sel.checked = all.length > 0 && n === all.length;
+}
+function toggleSelectAll(el){
+  document.querySelectorAll('.tplChk').forEach(c => c.checked = el.checked);
+  updateBulkCount();
+}
+function resetSelectAll(){ updateBulkCount(); }
+
+async function moveSelected(){
+  const ids = checkedIds();
+  if (!ids.length) return alert('Select at least one template');
+  const dest = document.getElementById('moveToSelect').value; // '' = Uncategorized
+  const body = JSON.stringify({ groupId: dest || null });
+  for (const id of ids) {
+    await apiFetch('/api/templates/' + id, { method:'PUT', headers:{'Content-Type':'application/json'}, body });
+  }
+  loadTemplateList();
+}
+
+async function deleteSelected(){
+  const ids = checkedIds();
+  if (!ids.length) return alert('Select at least one template');
+  if (!confirm(`Delete ${ids.length} template(s)?`)) return;
+  for (const id of ids) {
+    await apiFetch('/api/templates/' + id, { method:'DELETE' });
+  }
+  loadTemplateList();
+}
+
+async function newFolder(){
+  const name = prompt('Folder name');
+  if (!name || !name.trim()) return;
+  const r = await apiFetch('/api/groups', { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({name:name.trim()}) });
+  if (r.status !== 200) { const d = await r.json().catch(()=>({})); return alert(d.error || 'Failed to create folder'); }
+  loadTemplateList();
+}
+
+async function renameFolder(id, currentName){
+  const name = prompt('Rename folder', currentName);
+  if (!name || !name.trim()) return;
+  const r = await apiFetch('/api/groups/' + id, { method:'PUT', headers:{'Content-Type':'application/json'}, body:JSON.stringify({name:name.trim()}) });
+  if (r.status !== 200) { const d = await r.json().catch(()=>({})); return alert(d.error || 'Failed to rename folder'); }
+  loadTemplateList();
+}
+
+async function deleteFolder(id){
+  const g = groups.find(x => x.id === id);
+  if (g && g.templateCount > 0) return alert('Move the templates first');
+  if (!confirm('Delete this folder?')) return;
+  const r = await apiFetch('/api/groups/' + id, { method:'DELETE' });
+  if (r.status !== 200) { const d = await r.json().catch(()=>({})); return alert(d.error || 'Failed to delete folder'); }
+  loadTemplateList();
+}
+
 function onTplDateFormatChange(){const c=document.getElementById('newTplDateFormatCustom');c.style.display=document.getElementById('newTplDateFormat').value==='__other__'?'block':'none'}
 function getTplDateFormat(){const sel=document.getElementById('newTplDateFormat');const val=sel.value;if(val==='__other__')return document.getElementById('newTplDateFormatCustom').value.trim()||'';return val}
 function setTplDateFormat(fmt){const sel=document.getElementById('newTplDateFormat');const custom=document.getElementById('newTplDateFormatCustom');const known=[...sel.options].some(o=>o.value===fmt);if(fmt&&!known){sel.value='__other__';custom.value=fmt;custom.style.display='block'}else{sel.value=fmt||'';custom.value='';custom.style.display='none'}}
-function openTplModal(){document.getElementById('tplEditId').value='';document.getElementById('newTplName').value='';document.getElementById('newTplSchema').value='';keepChips.set([]);dropChips.set([]);document.getElementById('newTplKeywords').value='';document.getElementById('newTplDomain').value='';setTplDateFormat('');document.getElementById('newTplVerify').checked=false;document.getElementById('newTplDropSummary').checked=false;document.getElementById('tplSaveBtn').textContent='Save Template';document.getElementById('tplModalTitle').textContent='New Template';document.getElementById('tplModalOverlay').classList.add('open')}
+
+function populateGroupSelect(selected){
+  const sel = document.getElementById('newTplGroup');
+  sel.innerHTML = '<option value="">Uncategorized</option>' + groups.map(g => `<option value="${esc(g.id)}" ${g.id===selected?'selected':''}>${esc(g.name)}</option>`).join('');
+}
+
+function openTplModal(){document.getElementById('tplEditId').value='';document.getElementById('newTplName').value='';populateGroupSelect(null);document.getElementById('newTplSchema').value='';keepChips.set([]);dropChips.set([]);document.getElementById('newTplKeywords').value='';document.getElementById('newTplDomain').value='';setTplDateFormat('');document.getElementById('newTplVerify').checked=false;document.getElementById('newTplDropSummary').checked=false;document.getElementById('tplSaveBtn').textContent='Save Template';document.getElementById('tplModalTitle').textContent='New Template';document.getElementById('tplModalOverlay').classList.add('open')}
 function closeTplModal(){document.getElementById('tplModalOverlay').classList.remove('open')}
-async function editTpl(id){const ts=await apiFetch('/api/templates').then(d=>d.json()).catch(()=>[]);const t=ts.find(x=>x.id===id);if(!t)return;document.getElementById('tplEditId').value=t.id;document.getElementById('newTplName').value=t.name;document.getElementById('newTplSchema').value=t.schema||'';const fc=filterToChips(t.filter);keepChips.set(fc.keep);dropChips.set(fc.drop);document.getElementById('newTplKeywords').value=t.keywords||'';document.getElementById('newTplDomain').value=t.domain||'';setTplDateFormat(t.dateFormat||'');document.getElementById('newTplVerify').checked=!!t.verifyCoverage;document.getElementById('newTplDropSummary').checked=!!t.dropSummaryRows;document.getElementById('tplSaveBtn').textContent='Update Template';document.getElementById('tplModalTitle').textContent='Edit Template';document.getElementById('tplModalOverlay').classList.add('open')}
-async function saveTemplateHandler(){const id=document.getElementById('tplEditId').value;const n=document.getElementById('newTplName').value.trim();const s=document.getElementById('newTplSchema').value.trim();const f=chipsToFilter(keepChips.get(),dropChips.get());const kw=document.getElementById('newTplKeywords').value.trim();const dm=document.getElementById('newTplDomain').value.trim();const df=getTplDateFormat();const vc=document.getElementById('newTplVerify').checked;const dsr=document.getElementById('newTplDropSummary').checked;if(!n)return alert('Name required');const body=JSON.stringify({name:n,schema:s,filter:f,keywords:kw,domain:dm,dateFormat:df,verifyCoverage:vc,dropSummaryRows:dsr});if(id)await apiFetch('/api/templates/'+id,{method:'PUT',headers:{'Content-Type':'application/json'},body});else await apiFetch('/api/templates',{method:'POST',headers:{'Content-Type':'application/json'},body});closeTplModal();loadTemplateList()}
+async function editTpl(id){const t=templates.find(x=>x.id===id);if(!t)return;document.getElementById('tplEditId').value=t.id;document.getElementById('newTplName').value=t.name;populateGroupSelect(t.groupId||null);document.getElementById('newTplSchema').value=t.schema||'';const fc=filterToChips(t.filter);keepChips.set(fc.keep);dropChips.set(fc.drop);document.getElementById('newTplKeywords').value=t.keywords||'';document.getElementById('newTplDomain').value=t.domain||'';setTplDateFormat(t.dateFormat||'');document.getElementById('newTplVerify').checked=!!t.verifyCoverage;document.getElementById('newTplDropSummary').checked=!!t.dropSummaryRows;document.getElementById('tplSaveBtn').textContent='Update Template';document.getElementById('tplModalTitle').textContent='Edit Template';document.getElementById('tplModalOverlay').classList.add('open')}
+async function saveTemplateHandler(){const id=document.getElementById('tplEditId').value;const n=document.getElementById('newTplName').value.trim();const s=document.getElementById('newTplSchema').value.trim();const f=chipsToFilter(keepChips.get(),dropChips.get());const kw=document.getElementById('newTplKeywords').value.trim();const dm=document.getElementById('newTplDomain').value.trim();const df=getTplDateFormat();const vc=document.getElementById('newTplVerify').checked;const dsr=document.getElementById('newTplDropSummary').checked;const groupId=document.getElementById('newTplGroup').value||null;if(!n)return alert('Name required');const body=JSON.stringify({name:n,schema:s,filter:f,keywords:kw,domain:dm,dateFormat:df,verifyCoverage:vc,dropSummaryRows:dsr,groupId:groupId});if(id)await apiFetch('/api/templates/'+id,{method:'PUT',headers:{'Content-Type':'application/json'},body});else await apiFetch('/api/templates',{method:'POST',headers:{'Content-Type':'application/json'},body});closeTplModal();loadTemplateList()}
 async function deleteTpl(id){if(!confirm('Delete?'))return;await apiFetch('/api/templates/'+id,{method:'DELETE'});loadTemplateList()}
 async function cloneTpl(id){const r=await apiFetch('/api/templates/'+id+'/clone',{method:'POST'});if(r.ok)loadTemplateList();else alert('Clone failed')}
 
@@ -69,7 +245,6 @@ loadTemplateList();
 const keepChips = initChipInput('keepIfChips', []);
 const dropChips = initChipInput('dropIfChips', []);
 
-// Gate the create button and re-render row actions once permissions load.
-function applyTplPerms(){const p=window.PERMS||{};const b=document.getElementById('newTplBtn');if(b&&!p['templates.create'])b.style.display='none';loadTemplateList();}
+function applyTplPerms(){const p=window.PERMS||{};const b=document.getElementById('newTplBtn');if(b&&!p['templates.create'])b.style.display='none';const f=document.getElementById('newFolderBtn');if(f&&!p['groups.create'])f.style.display='none';loadTemplateList();}
 if(window.PERMS&&Object.keys(window.PERMS).length)applyTplPerms();else window.addEventListener('permsready',applyTplPerms);
 </script>
