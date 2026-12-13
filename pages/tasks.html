@@ -162,6 +162,7 @@
 const currentUser = JSON.parse(localStorage.getItem('neopxl_user') || '{}');
 const SPINNER_SVG = '<svg class="loader" viewBox="0 0 24 24" width="24" height="24" xmlns="http://www.w3.org/2000/svg" style="overflow: visible;"><circle class="loader-track" cx="12" cy="12" r="10"></circle><circle class="loader-circle" cx="12" cy="12" r="10"></circle></svg>';
 let templatesCache=[], activeTab = 'extraction';
+let groupsCache=[];
 const PAGE_SIZE = 25;
 let allJobs = [];
 let fetchOffset = 0;
@@ -423,11 +424,11 @@ function onTplSearch() {
 }
 
 function getTemplateOptions() {
-  const names = new Set();
-  templatesCache.forEach(t => { if (t.name) names.add(t.name); });
-  allJobs.forEach(j => { if (j.templateName && j.templateName !== 'schema-generation') names.add(j.templateName); });
-  const opts = [...names].sort().map(n => ({ value: n, label: n }));
-  opts.unshift({ value: '__none__', label: '(No template)' });
+  const seen = new Map();
+  templatesCache.forEach(t => { if (t.name && !seen.has(t.name)) seen.set(t.name, groupNameFor(t)); });
+  allJobs.forEach(j => { if (j.templateName && j.templateName !== 'schema-generation' && !seen.has(j.templateName)) seen.set(j.templateName, ''); });
+  const opts = [...seen.entries()].sort((a,b) => a[0].localeCompare(b[0])).map(([n, g]) => ({ value: n, label: n, group: g }));
+  opts.unshift({ value: '__none__', label: '(No template)', group: '' });
   return opts;
 }
 
@@ -437,7 +438,8 @@ function renderTplOptions() {
   if (!opts.length) { list.innerHTML = '<div style="padding:8px;color:var(--steel);font-size:12px">No templates</div>'; return; }
   list.innerHTML = opts.map(o => {
     const checked = selectedTemplates.has(o.value) ? 'checked' : '';
-    return '<label class="ts-opt"><input type="checkbox" value="' + o.value.replace(/"/g, '&quot;') + '" ' + checked + ' onchange="onTplToggle(this)">' + o.label.replace(/</g, '&lt;') + '</label>';
+    const groupHtml = o.group ? `<div style="font-size:11px;color:var(--steel);line-height:1.2">${esc(o.group)}</div>` : '';
+    return '<label class="ts-opt"><input type="checkbox" value="' + esc(o.value) + '" ' + checked + ' onchange="onTplToggle(this)"><span style="min-width:0;overflow:hidden;text-overflow:ellipsis">' + esc(o.label) + groupHtml + '</span></label>';
   }).join('');
 }
 
@@ -608,11 +610,28 @@ function renderTaskCards(jobs) {
     </div>`).join('');
 }
 
+function groupNameFor(tpl){ const g = groupsCache.find(x => x.id === tpl.groupId); return g ? g.name : ''; }
+
 async function loadTemplates() {
-  templatesCache = await apiFetch('/api/templates').then(d=>d.json()).catch(()=>[]);
+  const [tpls, grps] = await Promise.all([
+    apiFetch('/api/templates').then(d=>d.json()).catch(()=>[]),
+    apiFetch('/api/groups').then(d=>d.json()).catch(()=>[]),
+  ]);
+  templatesCache = tpls || [];
+  groupsCache = grps || [];
   const sel=document.getElementById('templateSelect');
   sel.querySelectorAll('option:not(:first-child)').forEach(o=>o.remove());
-  templatesCache.forEach(t=>{const o=document.createElement('option');o.value=t.name;o.textContent=t.name;sel.appendChild(o)});
+  const byGroup = {};
+  for (const t of templatesCache) { const k = t.groupId || '__uncat__'; (byGroup[k] = byGroup[k] || []).push(t); }
+  const renderGroup = (label, list) => {
+    if (!list || !list.length) return;
+    const og = document.createElement('optgroup');
+    og.label = label;
+    list.forEach(t=>{const o=document.createElement('option');o.value=t.name;o.textContent=t.name;og.appendChild(o)});
+    sel.appendChild(og);
+  };
+  renderGroup('Uncategorized', byGroup['__uncat__']);
+  for (const g of groupsCache) renderGroup(g.name, byGroup[g.id]);
 }
 function onTemplateChange(){}
 function setPageMode(mode){
