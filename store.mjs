@@ -541,7 +541,46 @@ export async function deleteCompany(id) {
 
 export async function getTemplates() {
   const r = await pool.query('SELECT * FROM templates ORDER BY created_at ASC, id ASC');
-  return r.rows.map(t => ({ ...t, verifyCoverage: t.verify_coverage === 1 || t.verify_coverage === true, verifyTotals: t.verify_totals === 0 ? false : true, perPage: t.per_page === 1 || t.per_page === true, dropSummaryRows: t.drop_summary_rows === 1 || t.drop_summary_rows === true, dateFormat: t.date_format || null, dateInputFormat: t.date_input_format || null }));
+  return r.rows.map(t => ({ ...t, groupId: t.group_id || null, verifyCoverage: t.verify_coverage === 1 || t.verify_coverage === true, verifyTotals: t.verify_totals === 0 ? false : true, perPage: t.per_page === 1 || t.per_page === true, dropSummaryRows: t.drop_summary_rows === 1 || t.drop_summary_rows === true, dateFormat: t.date_format || null, dateInputFormat: t.date_input_format || null }));
+}
+
+export async function getGroups() {
+  const r = await pool.query(
+    `SELECT g.id, g.name, g.created_at,
+            (SELECT COUNT(*)::int FROM templates t WHERE t.group_id = g.id) AS template_count
+     FROM template_groups g
+     ORDER BY g.created_at ASC, g.id ASC`
+  );
+  return r.rows.map(g => ({ id: g.id, name: g.name, created_at: g.created_at, templateCount: g.template_count }));
+}
+
+export async function addGroup(name) {
+  const trimmed = String(name || '').trim();
+  if (!trimmed) throw new Error('Folder name is required');
+  const dup = await pool.query('SELECT 1 FROM template_groups WHERE name = $1', [trimmed]);
+  if (dup.rowCount) throw new Error('A folder with this name already exists');
+  const id = 'grp_' + crypto.randomBytes(6).toString('hex');
+  const r = await pool.query(
+    'INSERT INTO template_groups (id, name, created_at) VALUES ($1, $2, $3) RETURNING *',
+    [id, trimmed, Date.now()]
+  );
+  return { id: r.rows[0].id, name: r.rows[0].name, created_at: r.rows[0].created_at };
+}
+
+export async function updateGroup(id, updates) {
+  const trimmed = String(updates.name || '').trim();
+  if (!trimmed) throw new Error('Folder name is required');
+  const r = await pool.query('UPDATE template_groups SET name = $1 WHERE id = $2 RETURNING *', [trimmed, id]);
+  if (!r.rows[0]) return null;
+  return { id: r.rows[0].id, name: r.rows[0].name, created_at: r.rows[0].created_at };
+}
+
+export async function deleteGroup(id) {
+  const c = await pool.query('SELECT COUNT(*)::int AS n FROM templates WHERE group_id = $1', [id]);
+  const count = c.rows[0].n;
+  if (count > 0) return { blocked: true, count };
+  const r = await pool.query('DELETE FROM template_groups WHERE id = $1 RETURNING id', [id]);
+  return r.rowCount > 0 ? { deleted: true } : { deleted: false };
 }
 
 export async function addTemplate(template) {
@@ -554,10 +593,10 @@ export async function addTemplate(template) {
   const perPage = template.perPage ? 1 : 0;
   const dropSummaryRows = template.dropSummaryRows ? 1 : 0;
   const r = await pool.query(
-    'INSERT INTO templates (id, name, schema, filter, keywords, verify_coverage, verify_totals, per_page, drop_summary_rows, date_format, date_input_format, domain, created_at) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13) RETURNING *',
-    [id, template.name, template.schema || '', template.filter || '', template.keywords || '', verifyCoverage, verifyTotals, perPage, dropSummaryRows, template.dateFormat || null, template.dateInputFormat || null, template.domain || null, Date.now()]
+    'INSERT INTO templates (id, name, schema, filter, keywords, verify_coverage, verify_totals, per_page, drop_summary_rows, date_format, date_input_format, domain, group_id, created_at) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14) RETURNING *',
+    [id, template.name, template.schema || '', template.filter || '', template.keywords || '', verifyCoverage, verifyTotals, perPage, dropSummaryRows, template.dateFormat || null, template.dateInputFormat || null, template.domain || null, template.group_id || null, Date.now()]
   );
-  return { ...r.rows[0], verifyCoverage: r.rows[0].verify_coverage === 1, verifyTotals: r.rows[0].verify_totals === 0 ? false : true, perPage: r.rows[0].per_page === 1, dropSummaryRows: r.rows[0].drop_summary_rows === 1, dateFormat: r.rows[0].date_format || null, dateInputFormat: r.rows[0].date_input_format || null };
+  return { ...r.rows[0], groupId: r.rows[0].group_id || null, verifyCoverage: r.rows[0].verify_coverage === 1, verifyTotals: r.rows[0].verify_totals === 0 ? false : true, perPage: r.rows[0].per_page === 1, dropSummaryRows: r.rows[0].drop_summary_rows === 1, dateFormat: r.rows[0].date_format || null, dateInputFormat: r.rows[0].date_input_format || null };
 }
 
 /** Duplicate an existing template under a new id, with " - clone" appended to its name. */
@@ -583,7 +622,7 @@ export async function cloneTemplate(id) {
 export async function updateTemplate(id, updates) {
   const cols = [];
   const vals = [];
-  const map = { name: 'name', schema: 'schema', filter: 'filter', keywords: 'keywords', domain: 'domain' };
+  const map = { name: 'name', schema: 'schema', filter: 'filter', keywords: 'keywords', domain: 'domain', group_id: 'group_id' };
   for (const [k, col] of Object.entries(map)) {
     if (updates[k] !== undefined) { cols.push(`"${col}" = $${vals.length + 1}`); vals.push(updates[k]); }
   }
@@ -614,7 +653,7 @@ export async function updateTemplate(id, updates) {
   if (!cols.length) return null;
   const r = await pool.query(`UPDATE templates SET ${cols.join(', ')} WHERE id = $${vals.length + 1} RETURNING *`, [...vals, id]);
   if (!r.rows[0]) return null;
-  return { ...r.rows[0], verifyCoverage: r.rows[0].verify_coverage === 1, verifyTotals: r.rows[0].verify_totals === 0 ? false : true, perPage: r.rows[0].per_page === 1, dropSummaryRows: r.rows[0].drop_summary_rows === 1, dateFormat: r.rows[0].date_format || null, dateInputFormat: r.rows[0].date_input_format || null };
+  return { ...r.rows[0], groupId: r.rows[0].group_id || null, verifyCoverage: r.rows[0].verify_coverage === 1, verifyTotals: r.rows[0].verify_totals === 0 ? false : true, perPage: r.rows[0].per_page === 1, dropSummaryRows: r.rows[0].drop_summary_rows === 1, dateFormat: r.rows[0].date_format || null, dateInputFormat: r.rows[0].date_input_format || null };
 }
 
 export async function deleteTemplate(id) {
