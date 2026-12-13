@@ -570,6 +570,8 @@ export async function addGroup(name) {
 export async function updateGroup(id, updates) {
   const trimmed = String(updates.name || '').trim();
   if (!trimmed) throw new Error('Folder name is required');
+  const dup = await pool.query('SELECT 1 FROM template_groups WHERE name = $1 AND id <> $2', [trimmed, id]);
+  if (dup.rowCount) throw new Error('A folder with this name already exists');
   const r = await pool.query('UPDATE template_groups SET name = $1 WHERE id = $2 RETURNING *', [trimmed, id]);
   if (!r.rows[0]) return null;
   return { id: r.rows[0].id, name: r.rows[0].name, created_at: r.rows[0].created_at };

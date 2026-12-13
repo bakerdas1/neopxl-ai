@@ -119,6 +119,8 @@ function render(){
   const canDelete = perm('templates.delete');
   const canUpdateGroup = perm('groups.update');
   const canDeleteGroup = perm('groups.delete');
+  document.getElementById('moveSelectedBtn').style.display = canEdit ? '' : 'none';
+  document.getElementById('deleteSelectedBtn').style.display = canDelete ? '' : 'none';
 
   let html = '';
   const uncat = templates.filter(t => !t.groupId);
@@ -134,7 +136,7 @@ function render(){
 
 function folderSection(name, groupId, tpls, o){
   const actions = o.showFolderActions
-    ? (o.canUpdateGroup ? `<button class="btn btn-secondary btn-sm" onclick="renameFolder('${esc(groupId)}','${esc(name)}')">Rename</button>` : '')
+    ? (o.canUpdateGroup ? `<button class="btn btn-secondary btn-sm" onclick="renameFolder('${esc(groupId)}')">Rename</button>` : '')
       + (o.canDeleteGroup ? `<button class="btn btn-danger btn-sm" onclick="deleteFolder('${esc(groupId)}')">Delete</button>` : '')
     : '';
   const rows = tpls.map(t => templateRow(t, o)).join('') || '<div class="folder-empty">No templates</div>';
@@ -183,7 +185,8 @@ async function moveSelected(){
   const dest = document.getElementById('moveToSelect').value; // '' = Uncategorized
   const body = JSON.stringify({ groupId: dest || null });
   for (const id of ids) {
-    await apiFetch('/api/templates/' + id, { method:'PUT', headers:{'Content-Type':'application/json'}, body });
+    const r = await apiFetch('/api/templates/' + id, { method:'PUT', headers:{'Content-Type':'application/json'}, body });
+    if (r.status !== 200) return alert('Failed to move a template');
   }
   loadTemplateList();
 }
@@ -193,7 +196,8 @@ async function deleteSelected(){
   if (!ids.length) return alert('Select at least one template');
   if (!confirm(`Delete ${ids.length} template(s)?`)) return;
   for (const id of ids) {
-    await apiFetch('/api/templates/' + id, { method:'DELETE' });
+    const r = await apiFetch('/api/templates/' + id, { method:'DELETE' });
+    if (r.status !== 200) return alert('Failed to delete a template');
   }
   loadTemplateList();
 }
@@ -206,8 +210,9 @@ async function newFolder(){
   loadTemplateList();
 }
 
-async function renameFolder(id, currentName){
-  const name = prompt('Rename folder', currentName);
+async function renameFolder(id){
+  const g = groups.find(x => x.id === id);
+  const name = prompt('Rename folder', g ? g.name : '');
   if (!name || !name.trim()) return;
   const r = await apiFetch('/api/groups/' + id, { method:'PUT', headers:{'Content-Type':'application/json'}, body:JSON.stringify({name:name.trim()}) });
   if (r.status !== 200) { const d = await r.json().catch(()=>({})); return alert(d.error || 'Failed to rename folder'); }
