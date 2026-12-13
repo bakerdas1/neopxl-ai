@@ -8,7 +8,7 @@ const __dirname = dirname(fileURLToPath(import.meta.url));
 import { tmpdir } from 'os';
 import crypto from 'crypto';
 import pLimit from 'p-limit';
-import { loadStore, addJob, updateJob, getStats, getFailureStats, getTicketCounts, getJobs, getJobCards, getJobCounts, shareJob, getJobShares, getShareForUser, getSharedJobCards, getSharedJobCounts, reportJob, updateReport, getReports, getTemplates, addTemplate, updateTemplate, deleteTemplate, cloneTemplate, getUsers, getUserByEmail, addUser, updateUser, deleteUser, setUserActive, getCompanies, addCompany, updateCompany, deleteCompany, createApiKey, getUserApiKeys, revokeApiKey, getApiKeyUser, deleteJob, markOrphanedJobsAsError, getJobResultData, getSetting, setSetting, getRoles, getRole, addRole, updateRole, deleteRole, getUserPermissions, getUserAuth } from './store.mjs';
+import { loadStore, addJob, updateJob, getStats, getFailureStats, getTicketCounts, getJobs, getJobCards, getJobCounts, shareJob, getJobShares, getShareForUser, getSharedJobCards, getSharedJobCounts, reportJob, updateReport, getReports, getTemplates, addTemplate, updateTemplate, deleteTemplate, cloneTemplate, getGroups, addGroup, updateGroup, deleteGroup, getUsers, getUserByEmail, addUser, updateUser, deleteUser, setUserActive, getCompanies, addCompany, updateCompany, deleteCompany, createApiKey, getUserApiKeys, revokeApiKey, getApiKeyUser, deleteJob, markOrphanedJobsAsError, getJobResultData, getSetting, setSetting, getRoles, getRole, addRole, updateRole, deleteRole, getUserPermissions, getUserAuth } from './store.mjs';
 import { PERMISSION_KEYS, fullPermissions, permissionLabel } from './permissions.mjs';
 import { hashPassword, comparePassword, signToken, verifyToken, authGuard } from './auth.mjs';
 import 'dotenv/config';
@@ -3058,6 +3058,44 @@ function checkAuth(req, res) {
       sendJSON(res, 500, { error: e.message });
     } finally {
       await rm(tDir, { recursive: true, force: true }).catch(() => {});
+    }
+    return;
+  }
+
+  if (url.pathname === '/api/groups' && req.method === 'GET') {
+    if (!await authWithPerm(req, res, 'groups.read')) return;
+    return sendJSON(res, 200, await getGroups());
+  }
+
+  if (url.pathname === '/api/groups' && req.method === 'POST') {
+    if (!await authWithPerm(req, res, 'groups.create')) return;
+    const body = await readBodyText(req, 1024 * 1024);
+    try {
+      const data = JSON.parse(body);
+      const group = await addGroup(data.name);
+      sendJSON(res, 200, group);
+    } catch (e) {
+      sendJSON(res, 400, { error: e.message });
+    }
+    return;
+  }
+
+  if (url.pathname.startsWith('/api/groups/') && (req.method === 'PUT' || req.method === 'DELETE')) {
+    const perm = req.method === 'DELETE' ? 'groups.delete' : 'groups.update';
+    if (!await authWithPerm(req, res, perm)) return;
+    const id = url.pathname.split('/').pop();
+    if (req.method === 'DELETE') {
+      const result = await deleteGroup(id);
+      if (result.blocked) return sendJSON(res, 409, { error: 'Move the templates first' });
+      return sendJSON(res, result.deleted ? 200 : 404, result.deleted ? { success: true } : { error: 'Not found' });
+    }
+    const body = await readBodyText(req, 1024 * 1024);
+    try {
+      const data = JSON.parse(body);
+      const group = await updateGroup(id, { name: data.name });
+      sendJSON(res, group ? 200 : 404, group || { error: 'Not found' });
+    } catch (e) {
+      sendJSON(res, 400, { error: e.message });
     }
     return;
   }

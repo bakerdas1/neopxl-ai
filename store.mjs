@@ -594,7 +594,7 @@ export async function addTemplate(template) {
   const dropSummaryRows = template.dropSummaryRows ? 1 : 0;
   const r = await pool.query(
     'INSERT INTO templates (id, name, schema, filter, keywords, verify_coverage, verify_totals, per_page, drop_summary_rows, date_format, date_input_format, domain, group_id, created_at) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14) RETURNING *',
-    [id, template.name, template.schema || '', template.filter || '', template.keywords || '', verifyCoverage, verifyTotals, perPage, dropSummaryRows, template.dateFormat || null, template.dateInputFormat || null, template.domain || null, template.group_id || null, Date.now()]
+    [id, template.name, template.schema || '', template.filter || '', template.keywords || '', verifyCoverage, verifyTotals, perPage, dropSummaryRows, template.dateFormat || null, template.dateInputFormat || null, template.domain || null, template.groupId || null, Date.now()]
   );
   return { ...r.rows[0], groupId: r.rows[0].group_id || null, verifyCoverage: r.rows[0].verify_coverage === 1, verifyTotals: r.rows[0].verify_totals === 0 ? false : true, perPage: r.rows[0].per_page === 1, dropSummaryRows: r.rows[0].drop_summary_rows === 1, dateFormat: r.rows[0].date_format || null, dateInputFormat: r.rows[0].date_input_format || null };
 }
@@ -616,13 +616,14 @@ export async function cloneTemplate(id) {
     dateFormat: src.date_format || null,
     dateInputFormat: src.date_input_format || null,
     domain: src.domain || null,
+    groupId: src.group_id || null,
   });
 }
 
 export async function updateTemplate(id, updates) {
   const cols = [];
   const vals = [];
-  const map = { name: 'name', schema: 'schema', filter: 'filter', keywords: 'keywords', domain: 'domain', group_id: 'group_id' };
+  const map = { name: 'name', schema: 'schema', filter: 'filter', keywords: 'keywords', domain: 'domain', groupId: 'group_id' };
   for (const [k, col] of Object.entries(map)) {
     if (updates[k] !== undefined) { cols.push(`"${col}" = $${vals.length + 1}`); vals.push(updates[k]); }
   }
