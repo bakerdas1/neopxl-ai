@@ -23,6 +23,10 @@ export const PERMISSION_KEYS = [
   'templates.create',
   'templates.edit',
   'templates.delete',
+  'groups.create',
+  'groups.read',
+  'groups.update',
+  'groups.delete',
   'schemas',
   'fields.model',
   'fields.parser',
@@ -37,7 +41,7 @@ export function fullPermissions() {
 export function defaultPermissions() {
   const p = {};
   for (const k of PERMISSION_KEYS) {
-    p[k] = k === 'dashboard' || k === 'schemas' || k.endsWith('.view') || k.startsWith('fields.');
+    p[k] = k === 'dashboard' || k === 'schemas' || k.endsWith('.view') || k.endsWith('.read') || k.startsWith('fields.');
   }
   return p;
 }
@@ -55,6 +59,10 @@ export function permissionLabel(key) {
     'templates.create': 'Templates — create',
     'templates.edit': 'Templates — edit',
     'templates.delete': 'Templates — delete',
+    'groups.create': 'Folders — create',
+    'groups.read': 'Folders — view',
+    'groups.update': 'Folders — rename',
+    'groups.delete': 'Folders — delete',
     schemas: 'Schema Generator',
     'fields.model': 'Show Model field',
     'fields.parser': 'Show Parser field',

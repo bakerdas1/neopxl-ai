@@ -63,6 +63,13 @@ ALTER TABLE templates ADD COLUMN IF NOT EXISTS verify_coverage INTEGER NOT NULL 
 ALTER TABLE templates ADD COLUMN IF NOT EXISTS date_format TEXT;
 ALTER TABLE templates ADD COLUMN IF NOT EXISTS domain TEXT;
 ALTER TABLE templates ADD COLUMN IF NOT EXISTS drop_summary_rows INTEGER NOT NULL DEFAULT 0;
+ALTER TABLE templates ADD COLUMN IF NOT EXISTS group_id TEXT;
+
+CREATE TABLE IF NOT EXISTS template_groups (
+  id TEXT PRIMARY KEY,
+  name TEXT NOT NULL,
+  created_at BIGINT
+);
 
 CREATE TABLE IF NOT EXISTS jobs (
   id TEXT PRIMARY KEY,
@@ -169,7 +176,11 @@ async function migrateRolePermissions() {
        'fields.model', COALESCE(permissions->'fields.model', 'true'::jsonb),
        'fields.parser', COALESCE(permissions->'fields.parser', 'true'::jsonb),
        'tasks.share', COALESCE(permissions->'tasks.share', 'true'::jsonb),
-       'tasks.report', COALESCE(permissions->'tasks.report', 'true'::jsonb)
+       'tasks.report', COALESCE(permissions->'tasks.report', 'true'::jsonb),
+       'groups.create', COALESCE(permissions->'groups.create', 'true'::jsonb),
+       'groups.read', COALESCE(permissions->'groups.read', 'true'::jsonb),
+       'groups.update', COALESCE(permissions->'groups.update', 'true'::jsonb),
+       'groups.delete', COALESCE(permissions->'groups.delete', 'true'::jsonb)
      )
      WHERE is_admin = false`
   );
