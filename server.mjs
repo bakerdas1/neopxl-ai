@@ -8,7 +8,7 @@ const __dirname = dirname(fileURLToPath(import.meta.url));
 import { tmpdir } from 'os';
 import crypto from 'crypto';
 import pLimit from 'p-limit';
-import { loadStore, addJob, updateJob, getStats, getFailureStats, getTicketCounts, getJobs, getJobCards, getJobCounts, shareJob, getJobShares, getShareForUser, getSharedJobCards, getSharedJobCounts, reportJob, updateReport, getReports, getTemplates, addTemplate, updateTemplate, deleteTemplate, cloneTemplate, getGroups, addGroup, updateGroup, deleteGroup, getUsers, getUserByEmail, addUser, updateUser, deleteUser, setUserActive, getCompanies, addCompany, updateCompany, deleteCompany, createApiKey, getUserApiKeys, revokeApiKey, getApiKeyUser, deleteJob, markOrphanedJobsAsError, getJobResultData, getSetting, setSetting, getRoles, getRole, addRole, updateRole, deleteRole, getUserPermissions, getUserAuth } from './store.mjs';
+import { loadStore, addJob, updateJob, getStats, getFailureStats, getTicketCounts, getJobs, getJobCards, getJobCounts, shareJob, getJobShares, getShareForUser, getSharedJobCards, getSharedJobCounts, reportJob, updateReport, getReports, getTemplates, addTemplate, updateTemplate, deleteTemplate, cloneTemplate, getGroups, addGroup, updateGroup, deleteGroup, getRevisions, restoreRevision, getUsers, getUserByEmail, addUser, updateUser, deleteUser, setUserActive, getCompanies, addCompany, updateCompany, deleteCompany, createApiKey, getUserApiKeys, revokeApiKey, getApiKeyUser, deleteJob, markOrphanedJobsAsError, getJobResultData, getSetting, setSetting, getRoles, getRole, addRole, updateRole, deleteRole, getUserPermissions, getUserAuth } from './store.mjs';
 import { PERMISSION_KEYS, fullPermissions, permissionLabel } from './permissions.mjs';
 import { hashPassword, comparePassword, signToken, verifyToken, authGuard } from './auth.mjs';
 import 'dotenv/config';
@@ -3123,6 +3123,21 @@ function checkAuth(req, res) {
     const id = url.pathname.split('/')[3];
     const tpl = await cloneTemplate(id);
     return sendJSON(res, tpl ? 200 : 404, tpl || { error: 'Not found' });
+  }
+
+  if (url.pathname.match(/^\/api\/templates\/[^/]+\/revisions$/) && req.method === 'GET') {
+    if (!await authWithPerm(req, res, 'templates.view')) return;
+    const id = url.pathname.split('/')[3];
+    return sendJSON(res, 200, await getRevisions(id));
+  }
+
+  if (url.pathname.match(/^\/api\/templates\/[^/]+\/revisions\/[^/]+\/restore$/) && req.method === 'POST') {
+    if (!await authWithPerm(req, res, 'templates.edit')) return;
+    const parts = url.pathname.split('/');
+    const templateId = parts[3];
+    const revisionId = parts[5];
+    const tpl = await restoreRevision(templateId, revisionId);
+    return sendJSON(res, tpl ? 200 : 404, tpl || { error: 'Revision not found' });
   }
 
   if (url.pathname.startsWith('/api/templates/') && (req.method === 'PUT' || req.method === 'DELETE')) {
