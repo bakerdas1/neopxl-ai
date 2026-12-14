@@ -700,7 +700,7 @@ async function recordRevision(templateId) {
     `DELETE FROM template_revisions
      WHERE template_id = $1 AND id IN (
        SELECT id FROM template_revisions WHERE template_id = $1
-       ORDER BY created_at DESC OFFSET 10
+       ORDER BY created_at DESC, id DESC OFFSET 10
      )`,
     [templateId]
   );
@@ -717,9 +717,10 @@ export async function getRevisions(templateId) {
 export async function restoreRevision(templateId, revisionId) {
   const r = await pool.query('SELECT snapshot FROM template_revisions WHERE id = $1 AND template_id = $2', [revisionId, templateId]);
   if (!r.rows[0]) return null;
-  const updated = await updateTemplate(templateId, r.rows[0].snapshot);
-  if (updated) await recordRevision(templateId);
-  return updated;
+  // updateTemplate already records a revision of the restored state, so do not
+  // record again here (a second record would duplicate the history entry and
+  // run the 10-cap eviction twice).
+  return updateTemplate(templateId, r.rows[0].snapshot);
 }
 
 function hashApiKey(key) {
