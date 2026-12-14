@@ -598,7 +598,9 @@ export async function addTemplate(template) {
     'INSERT INTO templates (id, name, schema, filter, keywords, verify_coverage, verify_totals, per_page, drop_summary_rows, date_format, date_input_format, domain, group_id, created_at) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14) RETURNING *',
     [id, template.name, template.schema || '', template.filter || '', template.keywords || '', verifyCoverage, verifyTotals, perPage, dropSummaryRows, template.dateFormat || null, template.dateInputFormat || null, template.domain || null, template.groupId || null, Date.now()]
   );
-  return { ...r.rows[0], groupId: r.rows[0].group_id || null, verifyCoverage: r.rows[0].verify_coverage === 1, verifyTotals: r.rows[0].verify_totals === 0 ? false : true, perPage: r.rows[0].per_page === 1, dropSummaryRows: r.rows[0].drop_summary_rows === 1, dateFormat: r.rows[0].date_format || null, dateInputFormat: r.rows[0].date_input_format || null };
+  const created = { ...r.rows[0], groupId: r.rows[0].group_id || null, verifyCoverage: r.rows[0].verify_coverage === 1, verifyTotals: r.rows[0].verify_totals === 0 ? false : true, perPage: r.rows[0].per_page === 1, dropSummaryRows: r.rows[0].drop_summary_rows === 1, dateFormat: r.rows[0].date_format || null, dateInputFormat: r.rows[0].date_input_format || null };
+  await recordRevision(id);
+  return created;
 }
 
 /** Duplicate an existing template under a new id, with " - clone" appended to its name. */
@@ -656,12 +658,68 @@ export async function updateTemplate(id, updates) {
   if (!cols.length) return null;
   const r = await pool.query(`UPDATE templates SET ${cols.join(', ')} WHERE id = $${vals.length + 1} RETURNING *`, [...vals, id]);
   if (!r.rows[0]) return null;
-  return { ...r.rows[0], groupId: r.rows[0].group_id || null, verifyCoverage: r.rows[0].verify_coverage === 1, verifyTotals: r.rows[0].verify_totals === 0 ? false : true, perPage: r.rows[0].per_page === 1, dropSummaryRows: r.rows[0].drop_summary_rows === 1, dateFormat: r.rows[0].date_format || null, dateInputFormat: r.rows[0].date_input_format || null };
+  const updated = { ...r.rows[0], groupId: r.rows[0].group_id || null, verifyCoverage: r.rows[0].verify_coverage === 1, verifyTotals: r.rows[0].verify_totals === 0 ? false : true, perPage: r.rows[0].per_page === 1, dropSummaryRows: r.rows[0].drop_summary_rows === 1, dateFormat: r.rows[0].date_format || null, dateInputFormat: r.rows[0].date_input_format || null };
+  await recordRevision(id);
+  return updated;
 }
 
 export async function deleteTemplate(id) {
   const r = await pool.query('DELETE FROM templates WHERE id = $1 RETURNING id', [id]);
   return r.rowCount > 0;
+}
+
+// --- Template revisions ------------------------------------------------
+
+function templateSnapshot(row) {
+  return {
+    name: row.name,
+    schema: row.schema || '',
+    filter: row.filter || '',
+    keywords: row.keywords || '',
+    domain: row.domain || null,
+    groupId: row.group_id || null,
+    verifyCoverage: row.verify_coverage === 1 || row.verify_coverage === true,
+    verifyTotals: row.verify_totals === 0 ? false : true,
+    perPage: row.per_page === 1 || row.per_page === true,
+    dropSummaryRows: row.drop_summary_rows === 1 || row.drop_summary_rows === true,
+    dateFormat: row.date_format || null,
+    dateInputFormat: row.date_input_format || null,
+  };
+}
+
+async function recordRevision(templateId) {
+  const r = await pool.query('SELECT * FROM templates WHERE id = $1', [templateId]);
+  if (!r.rows[0]) return;
+  const id = 'rev_' + crypto.randomBytes(6).toString('hex');
+  await pool.query(
+    'INSERT INTO template_revisions (id, template_id, snapshot, created_at) VALUES ($1, $2, $3, $4)',
+    [id, templateId, JSON.stringify(templateSnapshot(r.rows[0])), Date.now()]
+  );
+  // Keep only the 10 most recent revisions for this template.
+  await pool.query(
+    `DELETE FROM template_revisions
+     WHERE template_id = $1 AND id IN (
+       SELECT id FROM template_revisions WHERE template_id = $1
+       ORDER BY created_at DESC OFFSET 10
+     )`,
+    [templateId]
+  );
+}
+
+export async function getRevisions(templateId) {
+  const r = await pool.query(
+    'SELECT id, snapshot, created_at FROM template_revisions WHERE template_id = $1 ORDER BY created_at DESC, id DESC',
+    [templateId]
+  );
+  return r.rows.map(rev => ({ id: rev.id, created_at: rev.created_at, snapshot: rev.snapshot }));
+}
+
+export async function restoreRevision(templateId, revisionId) {
+  const r = await pool.query('SELECT snapshot FROM template_revisions WHERE id = $1 AND template_id = $2', [revisionId, templateId]);
+  if (!r.rows[0]) return null;
+  const updated = await updateTemplate(templateId, r.rows[0].snapshot);
+  if (updated) await recordRevision(templateId);
+  return updated;
 }
 
 function hashApiKey(key) {
