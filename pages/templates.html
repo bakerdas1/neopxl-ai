@@ -17,6 +17,14 @@
 .tpl-info strong { display: block; font-size: 13px; }
 .tpl-meta { font-size: 11px; color: var(--steel); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .tpl-actions { display: flex; gap: 6px; flex-shrink: 0; }
+.tpl-tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--hairline-soft); margin-bottom: var(--spacing-md); }
+.tpl-tab { padding: var(--spacing-sm) var(--spacing-md); background: transparent; border: none; border-bottom: 2px solid transparent; font-family: var(--font-family); font-size: 13px; font-weight: 600; color: var(--steel); cursor: pointer; }
+.tpl-tab.active { color: var(--brand-green-dark); border-bottom-color: var(--brand-green); }
+.rev-item { display: flex; align-items: center; justify-content: space-between; gap: var(--spacing-md); padding: var(--spacing-sm) var(--spacing-md); border: 1px solid var(--hairline-soft); border-radius: var(--rounded-md); margin-bottom: var(--spacing-sm); }
+.rev-item .rev-meta { flex: 1; min-width: 0; }
+.rev-item .rev-title { font-size: 13px; font-weight: 600; }
+.rev-item .rev-sub { font-size: 11px; color: var(--steel); }
+.rev-badge { font-size: 10px; background: rgba(0,237,100,.12); color: var(--brand-green-dark); padding: 2px 8px; border-radius: 999px; font-weight: 600; white-space: nowrap; }
 </style>
 
 <div class="topbar">
@@ -48,6 +56,11 @@
 <div class="drawer-overlay" id="tplModalOverlay"><div class="drawer">
   <button class="modal-close" onclick="closeTplModal()">×</button>
   <h3 id="tplModalTitle">New Template</h3>
+  <div class="tpl-tabs" id="tplTabs" style="display:none">
+    <button type="button" class="tpl-tab active" id="tplTabSettingsBtn" onclick="switchTplTab('settings')">Template Settings</button>
+    <button type="button" class="tpl-tab" id="tplTabRevisionsBtn" onclick="switchTplTab('revisions')">Revisions</button>
+  </div>
+  <div id="tplTabSettings">
   <form id="tplForm" onsubmit="event.preventDefault();saveTemplateHandler()" style="margin-top:var(--spacing-md)">
     <input type="hidden" id="tplEditId">
     <div class="form-group"><label>Template Name</label><input type="text" id="newTplName" placeholder="e.g. Landing Invoices" required></div>
@@ -85,6 +98,10 @@
       <div class="form-group"><label><input type="checkbox" id="newTplDropSummary" style="width:auto;display:inline-block;margin-right:6px"> Drop unidentified summary rows (invoice totals printed as line items)</label></div>
     <button type="submit" class="btn btn-primary" id="tplSaveBtn">Save Template</button>
   </form>
+  </div>
+  <div id="tplTabRevisions" style="display:none">
+    <div id="revList"></div>
+  </div>
 </div></div>
 
 <script>
@@ -237,9 +254,58 @@ function populateGroupSelect(selected){
   sel.innerHTML = '<option value="">Uncategorized</option>' + groups.map(g => `<option value="${esc(g.id)}" ${g.id===selected?'selected':''}>${esc(g.name)}</option>`).join('');
 }
 
-function openTplModal(){document.getElementById('tplEditId').value='';document.getElementById('newTplName').value='';populateGroupSelect(null);document.getElementById('newTplSchema').value='';keepChips.set([]);dropChips.set([]);document.getElementById('newTplKeywords').value='';document.getElementById('newTplDomain').value='';setTplDateFormat('');document.getElementById('newTplVerify').checked=false;document.getElementById('newTplDropSummary').checked=false;document.getElementById('tplSaveBtn').textContent='Save Template';document.getElementById('tplModalTitle').textContent='New Template';document.getElementById('tplModalOverlay').classList.add('open')}
+function switchTplTab(tab){
+  const showSettings = tab === 'settings';
+  document.getElementById('tplTabSettings').style.display = showSettings ? '' : 'none';
+  document.getElementById('tplTabRevisions').style.display = showSettings ? 'none' : '';
+  document.getElementById('tplTabSettingsBtn').classList.toggle('active', showSettings);
+  document.getElementById('tplTabRevisionsBtn').classList.toggle('active', !showSettings);
+  if (!showSettings) loadRevisions(document.getElementById('tplEditId').value);
+}
+
+function fmtRevisionDate(ts){
+  try { return new Date(Number(ts)).toLocaleString(undefined, { dateStyle:'medium', timeStyle:'short' }); }
+  catch { return ''; }
+}
+
+async function loadRevisions(id){
+  const box = document.getElementById('revList');
+  if (!id) { box.innerHTML = ''; return; }
+  const revs = await apiFetch('/api/templates/' + id + '/revisions').then(d => d.json()).catch(() => []);
+  if (!revs.length) {
+    box.innerHTML = '<div style="padding:var(--spacing-md);color:var(--steel);font-size:13px;line-height:1.5">No versions yet.<br>A version is saved automatically every time you edit this template — the last 10 are kept here so you can roll back.</div>';
+    return;
+  }
+  const canEdit = perm('templates.edit');
+  box.innerHTML = revs.map((r, i) => {
+    const isCurrent = i === 0;
+    const num = revs.length - i;
+    const label = isCurrent ? 'Current version' : 'Revision ' + num;
+    return `<div class="rev-item">
+      <div class="rev-meta">
+        <div class="rev-title">${esc(r.snapshot?.name || '(unnamed)')} ${isCurrent ? '<span class="rev-badge">Current</span>' : ''}</div>
+        <div class="rev-sub">${label} · saved ${esc(fmtRevisionDate(r.created_at))}</div>
+      </div>
+      ${(!isCurrent && canEdit) ? `<button class="btn btn-secondary btn-sm" onclick="restoreRevision('${esc(r.id)}')">Restore</button>` : ''}
+    </div>`;
+  }).join('');
+}
+
+async function restoreRevision(revId){
+  const id = document.getElementById('tplEditId').value;
+  const revs = await apiFetch('/api/templates/' + id + '/revisions').then(d => d.json()).catch(() => []);
+  const rev = revs.find(x => x.id === revId);
+  const when = fmtRevisionDate(rev?.created_at);
+  if (!confirm('Restore this version?\n\nThis will replace the current template settings with the version saved ' + when + '.\nThe current version is kept in the history, so you can undo this afterward.')) return;
+  const r = await apiFetch('/api/templates/' + id + '/revisions/' + revId + '/restore', { method:'POST' });
+  if (r.status !== 200) return alert('Failed to restore this version');
+  await loadTemplateList();
+  editTpl(id);
+}
+
+function openTplModal(){document.getElementById('tplEditId').value='';document.getElementById('tplTabs').style.display='none';switchTplTab('settings');document.getElementById('newTplName').value='';populateGroupSelect(null);document.getElementById('newTplSchema').value='';keepChips.set([]);dropChips.set([]);document.getElementById('newTplKeywords').value='';document.getElementById('newTplDomain').value='';setTplDateFormat('');document.getElementById('newTplVerify').checked=false;document.getElementById('newTplDropSummary').checked=false;document.getElementById('tplSaveBtn').textContent='Save Template';document.getElementById('tplModalTitle').textContent='New Template';document.getElementById('tplModalOverlay').classList.add('open')}
 function closeTplModal(){document.getElementById('tplModalOverlay').classList.remove('open')}
-async function editTpl(id){const t=templates.find(x=>x.id===id);if(!t)return;document.getElementById('tplEditId').value=t.id;document.getElementById('newTplName').value=t.name;populateGroupSelect(t.groupId||null);document.getElementById('newTplSchema').value=t.schema||'';const fc=filterToChips(t.filter);keepChips.set(fc.keep);dropChips.set(fc.drop);document.getElementById('newTplKeywords').value=t.keywords||'';document.getElementById('newTplDomain').value=t.domain||'';setTplDateFormat(t.dateFormat||'');document.getElementById('newTplVerify').checked=!!t.verifyCoverage;document.getElementById('newTplDropSummary').checked=!!t.dropSummaryRows;document.getElementById('tplSaveBtn').textContent='Update Template';document.getElementById('tplModalTitle').textContent='Edit Template';document.getElementById('tplModalOverlay').classList.add('open')}
+async function editTpl(id){const t=templates.find(x=>x.id===id);if(!t)return;document.getElementById('tplEditId').value=t.id;document.getElementById('tplTabs').style.display='';switchTplTab('settings');loadRevisions(id);document.getElementById('newTplName').value=t.name;populateGroupSelect(t.groupId||null);document.getElementById('newTplSchema').value=t.schema||'';const fc=filterToChips(t.filter);keepChips.set(fc.keep);dropChips.set(fc.drop);document.getElementById('newTplKeywords').value=t.keywords||'';document.getElementById('newTplDomain').value=t.domain||'';setTplDateFormat(t.dateFormat||'');document.getElementById('newTplVerify').checked=!!t.verifyCoverage;document.getElementById('newTplDropSummary').checked=!!t.dropSummaryRows;document.getElementById('tplSaveBtn').textContent='Update Template';document.getElementById('tplModalTitle').textContent='Edit Template';document.getElementById('tplModalOverlay').classList.add('open')}
 async function saveTemplateHandler(){const id=document.getElementById('tplEditId').value;const n=document.getElementById('newTplName').value.trim();const s=document.getElementById('newTplSchema').value.trim();const f=chipsToFilter(keepChips.get(),dropChips.get());const kw=document.getElementById('newTplKeywords').value.trim();const dm=document.getElementById('newTplDomain').value.trim();const df=getTplDateFormat();const vc=document.getElementById('newTplVerify').checked;const dsr=document.getElementById('newTplDropSummary').checked;const groupId=document.getElementById('newTplGroup').value||null;if(!n)return alert('Name required');const body=JSON.stringify({name:n,schema:s,filter:f,keywords:kw,domain:dm,dateFormat:df,verifyCoverage:vc,dropSummaryRows:dsr,groupId:groupId});if(id)await apiFetch('/api/templates/'+id,{method:'PUT',headers:{'Content-Type':'application/json'},body});else await apiFetch('/api/templates',{method:'POST',headers:{'Content-Type':'application/json'},body});closeTplModal();loadTemplateList()}
 async function deleteTpl(id){if(!confirm('Delete?'))return;await apiFetch('/api/templates/'+id,{method:'DELETE'});loadTemplateList()}
 async function cloneTpl(id){const r=await apiFetch('/api/templates/'+id+'/clone',{method:'POST'});if(r.ok)loadTemplateList();else alert('Clone failed')}
