@@ -71,6 +71,14 @@ CREATE TABLE IF NOT EXISTS template_groups (
   created_at BIGINT
 );
 
+CREATE TABLE IF NOT EXISTS template_revisions (
+  id TEXT PRIMARY KEY,
+  template_id TEXT NOT NULL REFERENCES templates(id) ON DELETE CASCADE,
+  snapshot JSONB NOT NULL,
+  created_at BIGINT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_template_revisions_template ON template_revisions (template_id, created_at DESC);
+
 CREATE TABLE IF NOT EXISTS jobs (
   id TEXT PRIMARY KEY,
   file_name TEXT NOT NULL DEFAULT '',
