@@ -28,7 +28,7 @@ import { buildCsvExport } from './services/csvExport.mjs';
 import { dropSummaryRowsFromResult } from './middlewares/rowGuards.mjs';
 import { normalizeCurrencyFields, findCurrencyFieldGroups, reconcileCurrencyAmounts } from './services/currencyFields.mjs';
 import { buildAdditionalInstruction, sanitizeSchema } from './middlewares/promptGuard.mjs';
-import { PORT, ALLOWED, SCHEMA_ALLOWED, MAX_SCHEMA_FILES, MAX_BODY_SIZE } from './config/index.mjs';
+import { PORT, PYTHON, ALLOWED, SCHEMA_ALLOWED, MAX_SCHEMA_FILES, MAX_BODY_SIZE } from './config/index.mjs';
 
 // Default domain profiles and prompt templates. These are overridable at runtime
 // via app_settings (editable under AI Settings) — nothing here is a hard contract.
@@ -2581,7 +2581,7 @@ async function runPymupdf(filePath) {
 
   if (parser !== 'pymupdf' && scripts[parser]) {
     try {
-      const { stdout } = await execFileAsync('python3', [join(__dirname, scripts[parser]), filePath], { maxBuffer: 512 * 1024 * 1024 });
+      const { stdout } = await execFileAsync(PYTHON, [join(__dirname, scripts[parser]), filePath], { maxBuffer: 512 * 1024 * 1024 });
       const result = JSON.parse(stdout);
       if (result && Array.isArray(result.pages) && result.pages.length) {
         return { result, elapsed: Date.now() - start, parser };
@@ -2597,7 +2597,7 @@ async function runPymupdf(filePath) {
   }
 
   // Fallback: pymupdf.
-  const { stdout } = await execFileAsync('python3', [join(__dirname, 'services', 'pymupdf_to_markdown.py'), filePath], { maxBuffer: 512 * 1024 * 1024 });
+  const { stdout } = await execFileAsync(PYTHON, [join(__dirname, 'services', 'pymupdf_to_markdown.py'), filePath], { maxBuffer: 512 * 1024 * 1024 });
   const firstBrace = stdout.indexOf('{');
   const lastBrace = stdout.lastIndexOf('}');
   const jsonText = firstBrace === -1 || lastBrace === -1 ? stdout : stdout.slice(firstBrace, lastBrace + 1);
