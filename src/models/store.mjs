@@ -684,8 +684,13 @@ function templateFieldsChanged(existing, updates) {
     // Normalize booleans: DB stores 0/1, updates come as booleans.
     if (typeof existingVal === 'number' && typeof newVal === 'boolean') {
       if (existingVal !== (newVal ? 1 : 0)) return true;
-    } else if (existingVal !== newVal) {
-      return true;
+    } else if (typeof existingVal === 'boolean' && typeof newVal === 'number') {
+      if ((existingVal ? 1 : 0) !== newVal) return true;
+    } else {
+      // Normalize null/undefined/empty string for comparison.
+      const normExisting = existingVal == null ? '' : String(existingVal);
+      const normNew = newVal == null ? '' : String(newVal);
+      if (normExisting !== normNew) return true;
     }
   }
 
