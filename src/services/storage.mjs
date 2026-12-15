@@ -8,7 +8,7 @@ import { S3Client, PutObjectCommand, GetObjectCommand, HeadBucketCommand, Delete
 import { getSetting, setSetting } from '../models/store.mjs';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
-const UPLOAD_DIR = join(__dirname, 'uploads');
+const UPLOAD_DIR = join(__dirname, '..', '..', 'uploads');
 
 const MIME = {
   pdf: 'application/pdf',
