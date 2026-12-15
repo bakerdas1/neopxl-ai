@@ -673,13 +673,27 @@ export async function updateTemplate(id, updates) {
 }
 
 function templateFieldsChanged(existing, updates) {
-  const fields = ['name', 'schema', 'filter', 'keywords', 'domain', 'groupId', 'verifyCoverage', 'verifyTotals', 'perPage', 'dropSummaryRows', 'dateFormat', 'dateInputFormat'];
+  // existing row from DB uses snake_case column names; updates use camelCase keys.
+  const fields = [
+    ['name', 'name'],
+    ['schema', 'schema'],
+    ['filter', 'filter'],
+    ['keywords', 'keywords'],
+    ['domain', 'domain'],
+    ['group_id', 'groupId'],
+    ['verify_coverage', 'verifyCoverage'],
+    ['verify_totals', 'verifyTotals'],
+    ['per_page', 'perPage'],
+    ['drop_summary_rows', 'dropSummaryRows'],
+    ['date_format', 'dateFormat'],
+    ['date_input_format', 'dateInputFormat'],
+  ];
 
-  for (const field of fields) {
-    if (updates[field] === undefined) continue;
+  for (const [dbKey, updateKey] of fields) {
+    if (updates[updateKey] === undefined) continue;
 
-    const existingVal = existing[field];
-    const newVal = updates[field];
+    const existingVal = existing[dbKey];
+    const newVal = updates[updateKey];
 
     // Normalize booleans: DB stores 0/1, updates come as booleans.
     if (typeof existingVal === 'number' && typeof newVal === 'boolean') {
