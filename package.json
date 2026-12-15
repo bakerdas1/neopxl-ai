@@ -1,12 +1,12 @@
 {
-  "name": "documind",
+  "name": "neopxl",
   "version": "1.1.5",
   "description": "Intelligent document processing and extraction.",
   "scripts": {
     "start": "npm run start --workspace=extractor",
     "dev": "npm run dev --workspace=extractor",
-    "ui": "node server.mjs",
-    "test": "node --test test/"
+    "ui": "node src/server.mjs",
+    "test": "node --test tests/"
   },
   "workspaces": [
     "core",

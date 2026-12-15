@@ -193,7 +193,7 @@ export function buildAdditionalInstruction(text, opts) {
  *   - if the text trips the same weighted detector used above, a `description`
  *     is cleared and a `name` is renamed to a neutral `field_N`.
  *
- * Mutates and returns the schema (documind array form, with `children`).
+ * Mutates and returns the schema (neopxl array form, with `children`).
  */
 export function sanitizeSchema(schema) {
   if (!Array.isArray(schema)) return schema;

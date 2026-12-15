@@ -3,7 +3,7 @@ var __importDefault = (this && this.__importDefault) || function (mod) {
     return (mod && mod.__esModule) ? mod : { "default": mod };
 };
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.documind = void 0;
+exports.neopxl = void 0;
 const utils_1 = require("./utils");
 const fs_extra_1 = __importDefault(require("fs-extra"));
 const os_1 = __importDefault(require("os"));
@@ -11,7 +11,7 @@ const path_1 = __importDefault(require("path"));
 const p_limit_1 = __importDefault(require("p-limit"));
 const types_1 = require("./types");
 const providers_1 = require("./providers");
-const documind = async ({ cleanup = true, concurrency = 10, filePath, llmParams = {}, maintainFormat = false, model, //= ModelOptions.gpt_4o_mini,
+const neopxl = async ({ cleanup = true, concurrency = 10, filePath, llmParams = {}, maintainFormat = false, model, //= ModelOptions.gpt_4o_mini,
 outputDir, pagesToConvertAsImages = -1, tempDir = os_1.default.tmpdir(), }) => {
     let inputTokenCount = 0;
     let outputTokenCount = 0;
@@ -27,7 +27,7 @@ outputDir, pagesToConvertAsImages = -1, tempDir = os_1.default.tmpdir(), }) => {
     const providerInstance = providers_1.getModel.getProviderForModel(defaultModel);
     // Ensure temp directory exists + create temp folder
     const rand = Math.floor(1000 + Math.random() * 9000).toString();
-    const tempDirectory = path_1.default.join(tempDir || os_1.default.tmpdir(), `documind-file-${rand}`);
+    const tempDirectory = path_1.default.join(tempDir || os_1.default.tmpdir(), `neopxl-file-${rand}`);
     await fs_extra_1.default.ensureDir(tempDirectory);
     // Download the PDF. Get file name.
     const { extension, localPath } = await (0, utils_1.downloadFile)({
@@ -189,4 +189,4 @@ outputDir, pagesToConvertAsImages = -1, tempDir = os_1.default.tmpdir(), }) => {
         pages: formattedPages,
     };
 };
-exports.documind = documind;
+exports.neopxl = neopxl;

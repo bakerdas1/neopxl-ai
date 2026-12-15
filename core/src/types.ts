@@ -26,7 +26,7 @@ export enum GoogleModels {
 
 export type ModelOptions = OpenAIModels | GoogleModels | LocalModels;
 
-export interface DocumindArgs {
+export interface NeopxlArgs {
   cleanup?: boolean;
   concurrency?: number;
   filePath: string;
@@ -44,7 +44,7 @@ export interface Page {
   page: number;
 }
 
-export interface DocumindOutput {
+export interface NeopxlOutput {
   completionTime: number;
   fileName: string;
   inputTokens: number;

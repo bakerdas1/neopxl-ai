@@ -1,9 +1,9 @@
-import { documind } from 'core';
+import { neopxl } from 'core';
 import { generateMarkdownDocument } from './utils/generateMarkdown.js'; 
 
 export const convertFile = async (filePath, model) => {
   try {
-    const result = await documind({
+    const result = await neopxl({
       filePath,
       model,
     });
@@ -16,6 +16,6 @@ export const convertFile = async (filePath, model) => {
 
     return { markdown, totalPages, fileName };
   } catch (error) {
-    console.error('Error running documind core:', error);
+    console.error('Error running neopxl core:', error);
   }
 };

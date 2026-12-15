@@ -11,15 +11,15 @@ import os from "os";
 import path from "path";
 import pLimit from "p-limit";
 import {
-  DocumindArgs,
-  DocumindOutput,
+  NeopxlArgs,
+  NeopxlOutput,
   ModelOptions,
   OpenAIModels,
 } from "./types";
 import { getModel } from "./providers";
 import { Completion } from "./providers/utils/completion";
 
-export const documind = async ({
+export const neopxl = async ({
   cleanup = true,
   concurrency = 10,
   filePath,
@@ -29,7 +29,7 @@ export const documind = async ({
   outputDir,
   pagesToConvertAsImages = -1,
   tempDir = os.tmpdir(),
-}: DocumindArgs): Promise<DocumindOutput> => {
+}: NeopxlArgs): Promise<NeopxlOutput> => {
 
   let inputTokenCount = 0;
   let outputTokenCount = 0;
@@ -50,7 +50,7 @@ export const documind = async ({
 
   // Ensure temp directory exists + create temp folder
   const rand = Math.floor(1000 + Math.random() * 9000).toString();
-  const tempDirectory = path.join(tempDir || os.tmpdir(), `documind-file-${rand}`);
+  const tempDirectory = path.join(tempDir || os.tmpdir(), `neopxl-file-${rand}`);
   await fs.ensureDir(tempDirectory);
 
   // Download the PDF. Get file name.

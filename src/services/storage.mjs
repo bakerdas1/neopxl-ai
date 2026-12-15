@@ -5,7 +5,7 @@ import { join, basename, extname } from 'path';
 import { fileURLToPath } from 'url';
 import { dirname } from 'path';
 import { S3Client, PutObjectCommand, GetObjectCommand, HeadBucketCommand, DeleteObjectsCommand } from '@aws-sdk/client-s3';
-import { getSetting, setSetting } from './store.mjs';
+import { getSetting, setSetting } from '../models/store.mjs';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const UPLOAD_DIR = join(__dirname, 'uploads');

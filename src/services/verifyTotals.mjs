@@ -1,4 +1,4 @@
-import { convertToZodSchema } from './extractor/src/utils/convertToZodSchema.js';
+import { convertToZodSchema } from '../../extractor/src/utils/convertToZodSchema.js';
 
 const TOTAL_FIELD_RE = /total|grand|subtotal|amount_due|balance|payable|receivable|net_amount|gross_amount|net_total|gross_total/i;
 const TOTAL_EXCLUDE_RE = /vat|tax|percent|pct|cgst|sgst|discount|rate|qty|quantity|weight|tons|kg|litres|liters/i;

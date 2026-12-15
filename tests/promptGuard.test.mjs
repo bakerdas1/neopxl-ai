@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { buildAdditionalInstruction, inspectAdditionalInstruction, sanitizeSchema } from '../promptGuard.mjs';
+import { buildAdditionalInstruction, inspectAdditionalInstruction, sanitizeSchema } from '../src/middlewares/promptGuard.mjs';
 
 /* --- blocked: override / skip / forget ------------------------------ */
 

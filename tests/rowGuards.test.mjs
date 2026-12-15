@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { dropUnidentifiedSummaryRows } from '../rowGuards.mjs';
+import { dropUnidentifiedSummaryRows } from '../src/middlewares/rowGuards.mjs';
 
 const arrayField = {
   name: 'landing_charges',

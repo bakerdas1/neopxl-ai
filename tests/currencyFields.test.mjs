@@ -5,7 +5,7 @@ import {
   findCurrencyFieldGroups,
   reconcileCurrencyAmounts,
   documentCurrencyCode,
-} from '../currencyFields.mjs';
+} from '../src/services/currencyFields.mjs';
 
 const landingSchema = () => ([
   { name: 'currency', type: 'string' },

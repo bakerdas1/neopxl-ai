@@ -1,6 +1,6 @@
 import bcrypt from 'bcrypt';
 import jwt from 'jsonwebtoken';
-import { getApiKeyUser, getUserAuth } from './store.mjs';
+import { getApiKeyUser, getUserAuth } from '../models/store.mjs';
 
 const JWT_SECRET = process.env.JWT_SECRET || (process.env.NODE_ENV === 'production' ? null : 'neopxl-dev-jwt-secret-key-32-chars-minimum!!');
 if (!process.env.JWT_SECRET && process.env.NODE_ENV === 'production') {

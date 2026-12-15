@@ -94,7 +94,7 @@ function itemFieldDefs(field) {
   if (props && typeof props === 'object') {
     return Object.entries(props).map(([name, def]) => ({ name, ...def }));
   }
-  // `children` is the internal converted shape (see jsonSchemaToDocumind).
+  // `children` is the internal converted shape (see jsonSchemaToNeopxl).
   if (Array.isArray(field?.children)) return field.children;
   return [];
 }
@@ -109,7 +109,7 @@ export function identityFieldNames(field) {
 
 /**
  * @param {Array<object>} rows
- * @param {object} field  documind array field definition ({ name, type: 'array', items })
+ * @param {object} field  neopxl array field definition ({ name, type: 'array', items })
  * @param {{ minIdentifiedRatio?: number }} [options]
  * @returns {{ rows: Array<object>, dropped: number, reason?: string }}
  */

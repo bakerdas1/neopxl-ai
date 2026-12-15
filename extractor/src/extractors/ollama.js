@@ -46,7 +46,7 @@ export const ollamaExtractor = async ({ markdown, zodSchema, prompt, model, repa
     completion = await openai.chat.completions.create({
       model,
       messages,
-      response_format: { type: "json_schema", json_schema: { name: "documind", schema: jsonSchema, strict: true } },
+      response_format: { type: "json_schema", json_schema: { name: "neopxl", schema: jsonSchema, strict: true } },
       temperature: 0,
       max_tokens: maxOutputTokens,
     });

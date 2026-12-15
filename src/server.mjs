@@ -8,32 +8,27 @@ const __dirname = dirname(fileURLToPath(import.meta.url));
 import { tmpdir } from 'os';
 import crypto from 'crypto';
 import pLimit from 'p-limit';
-import { loadStore, addJob, updateJob, getStats, getFailureStats, getTicketCounts, getJobs, getJobCards, getJobCounts, shareJob, getJobShares, getShareForUser, getSharedJobCards, getSharedJobCounts, reportJob, updateReport, getReports, getTemplates, addTemplate, updateTemplate, deleteTemplate, cloneTemplate, getGroups, addGroup, updateGroup, deleteGroup, getRevisions, restoreRevision, getUsers, getUserByEmail, addUser, updateUser, deleteUser, setUserActive, getCompanies, addCompany, updateCompany, deleteCompany, createApiKey, getUserApiKeys, revokeApiKey, getApiKeyUser, deleteJob, markOrphanedJobsAsError, getJobResultData, getSetting, setSetting, getRoles, getRole, addRole, updateRole, deleteRole, getUserPermissions, getUserAuth } from './store.mjs';
-import { PERMISSION_KEYS, fullPermissions, permissionLabel } from './permissions.mjs';
-import { hashPassword, comparePassword, signToken, verifyToken, authGuard } from './auth.mjs';
+import { loadStore, addJob, updateJob, getStats, getFailureStats, getTicketCounts, getJobs, getJobCards, getJobCounts, shareJob, getJobShares, getShareForUser, getSharedJobCards, getSharedJobCounts, reportJob, updateReport, getReports, getTemplates, addTemplate, updateTemplate, deleteTemplate, cloneTemplate, getGroups, addGroup, updateGroup, deleteGroup, getRevisions, restoreRevision, getUsers, getUserByEmail, addUser, updateUser, deleteUser, setUserActive, getCompanies, addCompany, updateCompany, deleteCompany, createApiKey, getUserApiKeys, revokeApiKey, getApiKeyUser, deleteJob, markOrphanedJobsAsError, getJobResultData, getSetting, setSetting, getRoles, getRole, addRole, updateRole, deleteRole, getUserPermissions, getUserAuth } from './models/store.mjs';
+import { PERMISSION_KEYS, fullPermissions, permissionLabel } from './middlewares/permissions.mjs';
+import { hashPassword, comparePassword, signToken, verifyToken, authGuard } from './middlewares/auth.mjs';
 import 'dotenv/config';
-import { documind } from 'core';
-import { generateMarkdownDocument } from './extractor/src/utils/generateMarkdown.js';
-import { convertToZodSchema } from './extractor/src/utils/convertToZodSchema.js';
-import { getExtractor, OpenAIModels, GoogleModels, isNuExtractModel } from './extractor/src/extractors/index.js';
+import { neopxl } from 'core';
+import { generateMarkdownDocument } from '../extractor/src/utils/generateMarkdown.js';
+import { convertToZodSchema } from '../extractor/src/utils/convertToZodSchema.js';
+import { getExtractor, OpenAIModels, GoogleModels, isNuExtractModel } from '../extractor/src/extractors/index.js';
 import { GoogleGenerativeAI } from '@google/generative-ai';
-import { BASE_EXTRACTION_PROMPT } from './extractor/src/prompts.js';
-import { verifyTotals, verifyCoverage, applyTotalFromItems } from './verifyTotals.mjs';
-import { templates } from './extractor/src/services/templates.js';
-import { sendNotificationEmail, testEmailConnector } from './email.mjs';
-import { generateSchema } from './schema-service/generateSchema.js';
-import { initDb, closeDb } from './db.mjs';
-import { loadStorageConfig, getStorageConnectors, getStorageConnector, addStorageConnector, deleteStorageConnector, setActiveStorageConnector, putJobFiles, openJobFile, testS3Connection, deleteJobFiles } from './storage.mjs';
-import { buildCsvExport } from './csvExport.mjs';
-import { dropSummaryRowsFromResult } from './rowGuards.mjs';
-import { normalizeCurrencyFields, findCurrencyFieldGroups, reconcileCurrencyAmounts } from './currencyFields.mjs';
-import { buildAdditionalInstruction, sanitizeSchema } from './promptGuard.mjs';
-
-const PORT = 3022;
-const ALLOWED = ['pdf', 'png', 'jpg', 'jpeg', 'txt', 'docx', 'html', 'xlsx', 'xls', 'csv'];
-const SCHEMA_ALLOWED = ['pdf', 'docx', 'png', 'jpg', 'jpeg', 'xlsx', 'xls', 'csv'];
-const MAX_SCHEMA_FILES = 10;
-const MAX_BODY_SIZE = 50 * 1024 * 1024; // 50MB limit
+import { BASE_EXTRACTION_PROMPT } from '../extractor/src/prompts.js';
+import { verifyTotals, verifyCoverage, applyTotalFromItems } from './services/verifyTotals.mjs';
+import { templates } from '../extractor/src/services/templates.js';
+import { sendNotificationEmail, testEmailConnector } from './services/email.mjs';
+import { generateSchema } from '../schema-service/generateSchema.js';
+import { initDb, closeDb } from './models/db.mjs';
+import { loadStorageConfig, getStorageConnectors, getStorageConnector, addStorageConnector, deleteStorageConnector, setActiveStorageConnector, putJobFiles, openJobFile, testS3Connection, deleteJobFiles } from './services/storage.mjs';
+import { buildCsvExport } from './services/csvExport.mjs';
+import { dropSummaryRowsFromResult } from './middlewares/rowGuards.mjs';
+import { normalizeCurrencyFields, findCurrencyFieldGroups, reconcileCurrencyAmounts } from './services/currencyFields.mjs';
+import { buildAdditionalInstruction, sanitizeSchema } from './middlewares/promptGuard.mjs';
+import { PORT, ALLOWED, SCHEMA_ALLOWED, MAX_SCHEMA_FILES, MAX_BODY_SIZE } from './config/index.mjs';
 
 // Default domain profiles and prompt templates. These are overridable at runtime
 // via app_settings (editable under AI Settings) — nothing here is a hard contract.
@@ -342,7 +337,7 @@ function authFromQuery(url, res) {
   try { return verifyToken(tok); } catch { return null; }
 }
 
-function jsonSchemaToDocumind(obj) {
+function jsonSchemaToNeopxl(obj) {
   if (Array.isArray(obj)) return obj;
   if (obj.name !== undefined && obj.type) return obj;
   const props = obj.properties;
@@ -353,9 +348,9 @@ function jsonSchemaToDocumind(obj) {
       if (def.description) field.description = def.description;
       if (def.format) field.format = def.format;
       if (req) field.required = req.includes(name);
-      if (def.properties) field.children = jsonSchemaToDocumind(def);
+      if (def.properties) field.children = jsonSchemaToNeopxl(def);
       if (def.type === 'array' && def.items) {
-        field.children = jsonSchemaToDocumind(def.items);
+        field.children = jsonSchemaToNeopxl(def.items);
         if (field.children.length === 0) field.children = undefined;
       }
       return field;
@@ -1329,7 +1324,7 @@ function renderPage(templateNames) {
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Documind Test</title>
+<title>Neopxl Test</title>
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
 body{font-family:-apple-system,BlinkMacSystemFont,sans-serif;background:#f5f5f5;padding:2rem;color:#333}
@@ -1353,7 +1348,7 @@ button:disabled{background:#93c5fd;cursor:not-allowed}
 </head>
 <body>
 <div class="container">
-<h1>Documind &mdash; Document Extraction</h1>
+<h1>Neopxl &mdash; Document Extraction</h1>
 <p>Upload a document to extract structured data using AI. Large files may take a minute or two.</p>
 <div class="card">
 <form id="uploadForm" enctype="multipart/form-data">
@@ -1490,7 +1485,7 @@ const server = createServer(async (req, res) => {
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Documind API Documentation</title>
+<title>Neopxl API Documentation</title>
 <link rel="stylesheet" href="https://unpkg.com/swagger-ui-dist@5/swagger-ui.css">
 <style>html{box-sizing:border-box;overflow:-moz-scrollbars-vertical;overflow-y:scroll}*,:after,:before{box-sizing:inherit}body{margin:0;background:#fafafa}.swagger-ui .topbar{display:none}</style>
 </head>
@@ -1506,26 +1501,26 @@ const server = createServer(async (req, res) => {
 
   if (url.pathname === '/api/docs/openapi.json') {
     res.writeHead(200, { 'Content-Type': 'application/json' });
-    res.end(readFileSync(join(__dirname, 'openapi.json'), 'utf-8'));
+    res.end(readFileSync(join(__dirname, '..', 'openapi.json'), 'utf-8'));
     return;
   }
 
   if (url.pathname === '/favicon.ico' || url.pathname === '/favicon.png') {
     const icon = url.pathname.endsWith('.png') ? 'favicon.png' : 'favicon.ico';
     res.writeHead(200, { 'Content-Type': url.pathname.endsWith('.png') ? 'image/png' : 'image/x-icon' });
-    res.end(readFileSync(join(__dirname, icon)));
+    res.end(readFileSync(join(__dirname, '..', icon)));
     return;
   }
 
   if (url.pathname === '/login') {
     res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
-    res.end(readFileSync(join(__dirname, 'login.html'), 'utf-8'));
+    res.end(readFileSync(join(__dirname, '..', 'pages', 'login.html'), 'utf-8'));
     return;
   }
 
   function servePage(pageFile, title, activePage) {
-    const layout = readFileSync(join(__dirname, 'layout.html'), 'utf-8');
-    const content = readFileSync(join(__dirname, 'pages', pageFile), 'utf-8');
+    const layout = readFileSync(join(__dirname, '..', 'pages', 'layout.html'), 'utf-8');
+    const content = readFileSync(join(__dirname, '..', 'pages', pageFile), 'utf-8');
     const html = layout
       .replace('{{TITLE}}', title)
       .split('{{CONTENT}}').join(content)
@@ -1568,8 +1563,8 @@ const server = createServer(async (req, res) => {
 
   if (url.pathname === '/reference') {
     const base = process.env.BASE_URL || `http://localhost:${PORT}`;
-    const layout = readFileSync(join(__dirname, 'layout.html'), 'utf-8');
-    let content = readFileSync(join(__dirname, 'pages', 'reference.html'), 'utf-8');
+    const layout = readFileSync(join(__dirname, '..', 'pages', 'layout.html'), 'utf-8');
+    let content = readFileSync(join(__dirname, '..', 'pages', 'reference.html'), 'utf-8');
     content = content.replace(/\{\{BASE_URL\}\}/g, base);
     content = content.replace('id="refBaseUrl"', `id="refBaseUrl">${base}`);
     const html = layout
@@ -2296,7 +2291,7 @@ const server = createServer(async (req, res) => {
       (async () => {
         let tmpDir;
         try {
-          tmpDir = await mkdtemp(join(tmpdir(), 'documind-'));
+          tmpDir = await mkdtemp(join(tmpdir(), 'neopxl-'));
           const filePaths = [];
           for (let i = 0; i < uploads.length; i++) {
             const safeFn = safeUploadFilename(uploads[i].filename);
@@ -2412,7 +2407,7 @@ async function parseSchema(fields) {
         if (parsed.fields && Array.isArray(parsed.fields)) parsed = parsed.fields;
         else if (parsed.name && parsed.type) parsed = [parsed];
         else {
-          const converted = jsonSchemaToDocumind(parsed);
+          const converted = jsonSchemaToNeopxl(parsed);
           if (converted && converted.length > 0) parsed = converted;
         }
       }
@@ -2428,7 +2423,7 @@ async function parseSchema(fields) {
           if (parsed.fields && Array.isArray(parsed.fields)) parsed = parsed.fields;
           else if (parsed.name && parsed.type) parsed = [parsed];
           else {
-            const converted = jsonSchemaToDocumind(parsed);
+            const converted = jsonSchemaToNeopxl(parsed);
             if (converted && converted.length > 0) parsed = converted;
           }
         }
@@ -2469,7 +2464,7 @@ async function startAsyncPipeline(jobId, files, fields, apiUser, model, opts = {
   const filterStr = fields.filter == null ? '' : typeof fields.filter === 'string' ? fields.filter : JSON.stringify(fields.filter);
   const finalFilter = filterStr.trim() || filterUsed || null;
 
-  const tDir = await mkdtemp(join(tmpdir(), 'documind-'));
+  const tDir = await mkdtemp(join(tmpdir(), 'neopxl-'));
   const filePaths = [];
   let totalPages = 0;
   for (let i = 0; i < uploads.length; i++) {
@@ -2582,7 +2577,7 @@ async function runPymupdf(filePath) {
   const parser = getParser();
 
   // Clean-JSON parser scripts (emit {pages, usable, scannedShare} on stdout).
-  const scripts = { ocria: 'ocria_to_markdown.py', docling: 'docling_to_markdown.py' };
+  const scripts = { ocria: './services/ocria_to_markdown.py', docling: './services/docling_to_markdown.py' };
 
   if (parser !== 'pymupdf' && scripts[parser]) {
     try {
@@ -2602,7 +2597,7 @@ async function runPymupdf(filePath) {
   }
 
   // Fallback: pymupdf.
-  const { stdout } = await execFileAsync('python3', [join(__dirname, 'pymupdf_to_markdown.py'), filePath], { maxBuffer: 512 * 1024 * 1024 });
+  const { stdout } = await execFileAsync('python3', [join(__dirname, 'services', 'pymupdf_to_markdown.py'), filePath], { maxBuffer: 512 * 1024 * 1024 });
   const firstBrace = stdout.indexOf('{');
   const lastBrace = stdout.lastIndexOf('}');
   const jsonText = firstBrace === -1 || lastBrace === -1 ? stdout : stdout.slice(firstBrace, lastBrace + 1);
@@ -2651,7 +2646,7 @@ async function convertDocument({ filePath, model, concurrency = 6, jobId }) {
   if (!isVisionCapableModel(model)) {
     throw new Error(`"${model}" is text-only and can't read this document (no extractable text). For scanned/image PDFs, use a vision-capable model (Gemini, or install llama3.2-vision).`);
   }
-  const core = await documind({ filePath, model, concurrency });
+  const core = await neopxl({ filePath, model, concurrency });
   return { ...core, source: 'gemini', filePath, pymupdfMarkdown, pymupdfPages };
 }
 
@@ -2710,7 +2705,7 @@ async function convertDocuments({ filePaths, fileNames, model, concurrency = 6, 
 async function convertFilesVLM({ filePaths, fileNames, model, concurrency = 6, jobId }) {
   const results = [];
   for (const fp of filePaths) {
-    results.push(await documind({ filePath: fp, model, concurrency }));
+    results.push(await neopxl({ filePath: fp, model, concurrency }));
   }
   return mergeCoreResults(results, filePaths, fileNames);
 }
@@ -2884,7 +2879,7 @@ function checkAuth(req, res) {
       }
 
       const wallStart = Date.now();
-      const tmpDir = await mkdtemp(join(tmpdir(), 'documind-'));
+      const tmpDir = await mkdtemp(join(tmpdir(), 'neopxl-'));
       const filePaths = [];
       for (let i = 0; i < uploads.length; i++) {
         const safeFn = safeUploadFilename(uploads[i].filename);
@@ -2980,7 +2975,7 @@ function checkAuth(req, res) {
     }
     if (!file) return sendJSON(res, 400, { error: 'File required' });
 
-    const tDir = await mkdtemp(join(tmpdir(), 'documind-classify-'));
+    const tDir = await mkdtemp(join(tmpdir(), 'neopxl-classify-'));
     const safeFn = safeUploadFilename(file.filename);
     const tPath = join(tDir, safeFn);
     await writeFile(tPath, file.data);
@@ -3207,7 +3202,7 @@ function checkAuth(req, res) {
       const model = fields.model || getModel();
       const instructions = (fields.instructions || '').trim() || undefined;
 
-      tmpDir = await mkdtemp(join(tmpdir(), 'documind-schema-'));
+      tmpDir = await mkdtemp(join(tmpdir(), 'neopxl-schema-'));
       const docFiles = [];
       for (const f of files) {
         const uploadPath = join(tmpDir, safeUploadFilename(f.filename));

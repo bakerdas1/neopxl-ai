@@ -3,8 +3,13 @@
 .bulk-toolbar { display: flex; align-items: center; gap: var(--spacing-sm); flex-wrap: wrap; padding: var(--spacing-sm) var(--spacing-md); border: 1px solid var(--hairline-soft); border-radius: var(--rounded-md); margin-bottom: var(--spacing-md); background: var(--surface-soft); }
 .bulk-toolbar .select-all { display: flex; align-items: center; gap: 6px; font-size: 13px; cursor: pointer; }
 .bulk-toolbar select { padding: 6px 10px; border: 1px solid var(--hairline-strong); border-radius: var(--rounded-sm); font-family: var(--font-family); font-size: 13px; background: var(--canvas); color: var(--ink); }
-.folder { border: 1px solid var(--hairline-soft); border-radius: var(--rounded-lg); overflow: hidden; }
-.folder-header { display: flex; align-items: center; justify-content: space-between; gap: var(--spacing-md); padding: var(--spacing-sm) var(--spacing-md); background: var(--surface-soft); border-bottom: 1px solid var(--hairline-soft); }
+.folder { border: 1px solid var(--hairline-soft); border-radius: var(--rounded-lg); overflow: hidden; transition: border-color .15s; }
+.folder.collapsed { border-color: var(--hairline-soft); }
+.folder-header { display: flex; align-items: center; justify-content: flex-start; gap: var(--spacing-sm); padding: var(--spacing-sm) var(--spacing-md); background: var(--surface-soft); border-bottom: 1px solid var(--hairline-soft); cursor: pointer; }
+.folder.collapsed .folder-header { border-bottom: none; }
+.folder-chevron { width: 16px; height: 16px; flex-shrink: 0; transition: transform .15s; }
+.folder.collapsed .folder-chevron { transform: rotate(90deg); }
+.folder.collapsed .folder-templates { display: none; }
 .folder-name { font-weight: 600; font-size: 14px; display: flex; align-items: center; gap: 8px; }
 .folder-count { font-size: 11px; background: rgba(0,237,100,.12); color: var(--brand-green-dark); padding: 1px 8px; border-radius: 999px; font-weight: 600; }
 .folder-actions { display: flex; gap: 6px; }
@@ -49,9 +54,7 @@
   <span id="bulkCount" style="font-size:12px;color:var(--steel)"></span>
 </div>
 
-<div class="settings-card">
-  <div id="templatesList" class="folder-view"></div>
-</div>
+<div id="templatesList" class="folder-view"></div>
 
 <div class="drawer-overlay" id="tplModalOverlay"><div class="drawer">
   <button class="modal-close" onclick="closeTplModal()">×</button>
@@ -129,6 +132,11 @@ function renderMoveDropdown(){
   if (cur !== null) sel.value = cur;
 }
 
+function toggleFolder(header, e){
+  if (e && (e.target.tagName === 'BUTTON' || e.target.closest('button'))) return;
+  const folder = header.closest('.folder');
+  folder.classList.toggle('collapsed');
+}
 function render(){
   renderMoveDropdown();
   const list = document.getElementById('templatesList');
@@ -157,8 +165,9 @@ function folderSection(name, groupId, tpls, o){
       + (o.canDeleteGroup ? `<button class="btn btn-danger btn-sm" onclick="deleteFolder('${esc(groupId)}')">Delete</button>` : '')
     : '';
   const rows = tpls.map(t => templateRow(t, o)).join('') || '<div class="folder-empty">No templates</div>';
-  return `<div class="folder">
-    <div class="folder-header">
+  return `<div class="folder" data-group="${esc(groupId ?? '')}">
+    <div class="folder-header" onclick="toggleFolder(this)">
+      <svg class="folder-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
       <span class="folder-name"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/></svg>${esc(name)} <span class="folder-count">${o.count != null ? o.count : tpls.length}</span></span>
       <div class="folder-actions">${actions}</div>
     </div>

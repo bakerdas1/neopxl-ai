@@ -1,4 +1,4 @@
-import { documind } from 'core';
+import { neopxl } from 'core';
 import { generateMarkdownDocument } from '../extractor/src/utils/generateMarkdown.js';
 import { autogenerateSchema, SchemaRetryableError } from './autoschema/autogenerateSchema.js';
 import { mergeSchemas } from './mergeSchemas.js';
@@ -45,7 +45,7 @@ export async function generateSchema({ files, model = process.env.MODEL || 'gemi
     files.map((f) =>
       limit(async () => {
         const start = Date.now();
-        const coreResult = await documind({ filePath: f.path, model });
+        const coreResult = await neopxl({ filePath: f.path, model });
         const markdown = await generateMarkdownDocument(coreResult.pages);
 
         const schemaStart = Date.now();

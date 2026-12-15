@@ -1,10 +1,10 @@
 import pg from 'pg';
 import 'dotenv/config';
-import { fullPermissions } from './permissions.mjs';
+import { fullPermissions } from '../middlewares/permissions.mjs';
 
 const { Pool } = pg;
 
-const DEFAULT_URL = 'postgres://postgres:postgres@localhost:5432/documind';
+const DEFAULT_URL = 'postgres://postgres:postgres@localhost:5432/neopxl';
 export const DATABASE_URL = process.env.DATABASE_URL || DEFAULT_URL;
 
 export const pool = new Pool({
@@ -145,7 +145,7 @@ CREATE TABLE IF NOT EXISTS stats (
 INSERT INTO stats (id) VALUES (1) ON CONFLICT (id) DO NOTHING;
 `;
 
-const DB_NAME = new URL(DATABASE_URL).pathname.replace(/^\//, '') || 'documind';
+const DB_NAME = new URL(DATABASE_URL).pathname.replace(/^\//, '') || 'neopxl';
 
 export async function ensureDatabase() {
   const safeDbName = DB_NAME.replace(/[^a-zA-Z0-9_]/g, '');

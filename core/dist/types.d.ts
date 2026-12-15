@@ -21,7 +21,7 @@ export declare enum GoogleModels {
     GEMINI_2_5_PRO = "gemini-2.5-pro"
 }
 export type ModelOptions = OpenAIModels | GoogleModels | LocalModels;
-export interface DocumindArgs {
+export interface NeopxlArgs {
     cleanup?: boolean;
     concurrency?: number;
     filePath: string;
@@ -37,7 +37,7 @@ export interface Page {
     contentLength: number;
     page: number;
 }
-export interface DocumindOutput {
+export interface NeopxlOutput {
     completionTime: number;
     fileName: string;
     inputTokens: number;
