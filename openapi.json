@@ -2,7 +2,7 @@
   "openapi": "3.0.3",
   "info": {
     "title": "Neopxl AI API",
-    "description": "AI-powered document extraction. Upload a document with a schema to extract structured JSON data.\n\n## Authentication\n\nAll `/api/*` endpoints require an API key passed as header:\n\n```\nX-API-Key: your-api-key\n```\n\nOr as Bearer token:\n\n```\nAuthorization: Bearer your-api-key\n```\n\n## Workflows\n\n### Sync (direct response)\n\nUse for small files or when behind a reverse proxy without timeout limits.\n\n```\nPOST /api/extract → full result JSON (may take 1-5 min)\n```\n\n### Async (recommended via Cloudflare)\n\nSubmit, get a job ID with estimated time, then poll for the result.\n\n```\nPOST /api/extract?mode=async → { jobId, estimatedTime, estimatedTimeMs }\nGET  /api/result/{jobId}    → { status, eta, meta, data }\n```\n\n## Schema Format\n\nDocumind accepts schemas in three formats. The simplest is an array of field definitions:\n\n```json\n[\n  { \"name\": \"invoiceNumber\", \"type\": \"string\", \"description\": \"The invoice number\" },\n  { \"name\": \"totalAmount\",   \"type\": \"number\", \"description\": \"Total invoice amount\" },\n  {\n    \"name\": \"items\",\n    \"type\": \"array\",\n    \"description\": \"Line items\",\n    \"children\": [\n      { \"name\": \"description\", \"type\": \"string\", \"description\": \"Item name\" },\n      { \"name\": \"quantity\",    \"type\": \"number\", \"description\": \"Quantity\" },\n      { \"name\": \"unitPrice\",   \"type\": \"number\", \"description\": \"Price per unit\" }\n    ]\n  }\n]\n```\n\nSupported types: `string`, `number`, `boolean`, `array`, `object`, `enum`.\n\n## Filter Rules\n\nOptional post-extraction filtering. Words are matched (case-insensitive, hyphen-normalised) against each row's `description` + `charges_type`:\n\n```json\n{\n  \"keepIf\": [\"landing\", \"take off\"],\n  \"dropIf\": [\"noise\", \"infrastructure\", \"security\"]\n}\n```\n\n- `keepIf`: keep rows whose description/type contain ANY of these words\n- `dropIf`: remove rows whose description/type contain ANY of these words\n- Both lists are optional; when both are present, `dropIf` is applied first\n- A legacy nested form `{\"keepIf\":{\"array\":{\"field\":\"regex\"}}}` is still accepted\n\n## Models\n\nDefault: `gemini-2.5-flash`\n\nAvailable Google models: `gemini-4-argon`, `gemini-3.8-flash`, `gemini-3.6-flash`, `gemini-3.5-flash-lite`, `gemini-3.1-flash-lite`, `gemini-3.1-pro-preview`, `gemini-3-flash-preview`, `gemini-flash-latest`, `gemini-2.5-flash`, `gemini-2.5-flash-lite`, `gemini-2.5-pro`\n\n## Supported File Types\n\nPDF, PNG, JPG/JPEG, DOCX, TXT, HTML",
+    "description": "AI-powered document extraction. Upload a document with a schema to extract structured JSON data.\n\n## Authentication\n\nAll `/api/*` endpoints require an API key passed as header:\n\n```\nX-API-Key: your-api-key\n```\n\nOr as Bearer token:\n\n```\nAuthorization: Bearer your-api-key\n```\n\n## Workflows\n\n### Sync (direct response)\n\nUse for small files or when behind a reverse proxy without timeout limits.\n\n```\nPOST /api/extract → full result JSON (may take 1-5 min)\n```\n\n### Async (recommended via Cloudflare)\n\nSubmit, get a job ID with estimated time, then poll for the result.\n\n```\nPOST /api/extract?mode=async → { jobId, estimatedTime, estimatedTimeMs }\nGET  /api/result/{jobId}    → { status, eta, meta, data }\n```\n\n## Schema Format\n\nDocumind accepts schemas in three formats. The simplest is an array of field definitions:\n\n```json\n[\n  { \"name\": \"invoiceNumber\", \"type\": \"string\", \"description\": \"The invoice number\" },\n  { \"name\": \"totalAmount\",   \"type\": \"number\", \"description\": \"Total invoice amount\" },\n  {\n    \"name\": \"items\",\n    \"type\": \"array\",\n    \"description\": \"Line items\",\n    \"children\": [\n      { \"name\": \"description\", \"type\": \"string\", \"description\": \"Item name\" },\n      { \"name\": \"quantity\",    \"type\": \"number\", \"description\": \"Quantity\" },\n      { \"name\": \"unitPrice\",   \"type\": \"number\", \"description\": \"Price per unit\" }\n    ]\n  }\n]\n```\n\nSupported types: `string`, `number`, `boolean`, `array`, `object`, `enum`.\n\n## Filter Rules\n\nOptional post-extraction filtering. Words are matched (case-insensitive, hyphen-normalised) against each row's `description` + `charges_type`:\n\n```json\n{\n  \"keepIf\": [\"landing\", \"take off\"],\n  \"dropIf\": [\"noise\", \"infrastructure\", \"security\"]\n}\n```\n\n- `keepIf`: keep rows whose description/type contain ANY of these words\n- `dropIf`: remove rows whose description/type contain ANY of these words\n\n## Template Groups (Folders)\n\nTemplates can be organized into single-level folders called \"groups\". A template belongs to at most one group; templates without a group appear under \"Uncategorized\".\n\n## Template Revisions\n\nEvery time a template is saved (create or update), a revision snapshot is recorded automatically. Up to 10 revisions are kept per template; saving an 11th evicts the oldest. A restored revision is itself recorded as a new revision, so restores are undoable.\n\n## Tags\n\nEndpoints are grouped into categories: **Extraction**, **Schema**, **Folders**, **Template Revisions**.\n",
     "version": "1.0.0"
   },
   "servers": [
@@ -18,6 +18,24 @@
   "security": [
     {
       "ApiKeyAuth": []
+    }
+  ],
+  "tags": [
+    {
+      "name": "Extraction",
+      "description": "Document extraction: upload files with a schema/template to get structured JSON data."
+    },
+    {
+      "name": "Schema",
+      "description": "Schema generation from documents."
+    },
+    {
+      "name": "Folders",
+      "description": "Template folder groups: create, rename, list, and delete folders. Templates are assigned to one group each."
+    },
+    {
+      "name": "Template Revisions",
+      "description": "Template version history: every save is snapshotted. List revisions and restore a previous version."
     }
   ],
   "components": {
@@ -368,6 +386,124 @@
                 "type": "string"
               }
             }
+          }
+        }
+      },
+      "Group": {
+        "type": "object",
+        "description": "A template folder group.",
+        "properties": {
+          "id": {
+            "type": "string",
+            "example": "grp_616865af383e"
+          },
+          "name": {
+            "type": "string",
+            "example": "Landing Invoices"
+          },
+          "createdAt": {
+            "type": "integer",
+            "description": "Unix epoch milliseconds",
+            "example": 1797156247458
+          },
+          "templateCount": {
+            "type": "integer",
+            "description": "Number of templates in this group",
+            "example": 3
+          }
+        }
+      },
+      "GroupCreateRequest": {
+        "type": "object",
+        "description": "Create a new template folder group.",
+        "required": ["name"],
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "Folder name",
+            "example": "Ground Handling Invoices"
+          }
+        }
+      },
+      "Revision": {
+        "type": "object",
+        "description": "One saved revision of a template.",
+        "properties": {
+          "id": {
+            "type": "string",
+            "example": "rev_616865af383e"
+          },
+          "createdAt": {
+            "type": "integer",
+            "description": "Unix epoch milliseconds when this revision was saved",
+            "example": 1797238712689
+          },
+          "snapshot": {
+            "type": "object",
+            "description": "Full template state at this revision (name, schema, filter, keywords, domain, groupId, verify/drop-summary/date settings)."
+          }
+        }
+      },
+      "Template": {
+        "type": "object",
+        "description": "An extraction template.",
+        "properties": {
+          "id": {
+            "type": "string",
+            "example": "np_001"
+          },
+          "name": {
+            "type": "string",
+            "example": "Landing Invoices"
+          },
+          "schema": {
+            "type": "string",
+            "description": "JSON schema string for extraction fields"
+          },
+          "filter": {
+            "type": "string",
+            "description": "JSON filter rules (keepIf / dropIf)"
+          },
+          "keywords": {
+            "type": "string",
+            "description": "Auto-detect keywords"
+          },
+          "domain": {
+            "type": "string",
+            "description": "Domain hint"
+          },
+          "groupId": {
+            "type": "string",
+            "description": "ID of the folder group this template belongs to, or null for Uncategorized",
+            "example": "grp_616865af383e"
+          },
+          "verifyCoverage": {
+            "type": "boolean",
+            "description": "Verify coverage on extraction"
+          },
+          "verifyTotals": {
+            "type": "boolean",
+            "description": "Verify totals on extraction"
+          },
+          "perPage": {
+            "type": "boolean",
+            "description": "Per-page extraction"
+          },
+          "dropSummaryRows": {
+            "type": "boolean",
+            "description": "Drop summary/total rows"
+          },
+          "dateFormat": {
+            "type": "string",
+            "description": "Date format applied to all date values"
+          },
+          "dateInputFormat": {
+            "type": "string",
+            "description": "Date input format"
+          },
+          "createdAt": {
+            "type": "integer",
+            "description": "Unix epoch milliseconds when created"
           }
         }
       }
@@ -728,6 +864,511 @@
           },
           "404": {
             "description": "Job not found (expired or invalid ID)"
+          }
+        }
+      }
+    },
+    "/api/groups": {
+      "get": {
+        "summary": "List template folder groups",
+        "description": "Returns all template folder groups with their template counts. Use this to populate a folder selector.",
+        "operationId": "listGroups",
+        "tags": [
+          "Folders"
+        ],
+        "security": [
+          {
+            "ApiKeyAuth": []
+          },
+          {
+            "BearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "List of folder groups",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Group"
+                  }
+                },
+                "example": [
+                  {
+                    "id": "grp_616865af383e",
+                    "name": "Landing Invoices",
+                    "createdAt": 1797156247458,
+                    "templateCount": 3
+                  },
+                  {
+                    "id": "grp_95cd94075e3a",
+                    "name": "Ground Handling",
+                    "createdAt": 1797156248000,
+                    "templateCount": 0
+                  }
+                ]
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid API key",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Server error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "summary": "Create a template folder group",
+        "description": "Create a new folder group. Template names must be unique across groups.",
+        "operationId": "createGroup",
+        "tags": [
+          "Folders"
+        ],
+        "security": [
+          {
+            "ApiKeyAuth": []
+          },
+          {
+            "BearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GroupCreateRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Folder created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Group"
+                },
+                "example": {
+                  "id": "grp_95cd94075e3a",
+                  "name": "Test Folder",
+                  "createdAt": 1797156247458
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Folder name is required, or a folder with this name already exists",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid API key",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Server error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/groups/{id}": {
+      "put": {
+        "summary": "Rename a template folder group",
+        "description": "Rename an existing folder group. The new name must be unique.",
+        "operationId": "renameGroup",
+        "tags": [
+          "Folders"
+        ],
+        "security": [
+          {
+            "ApiKeyAuth": []
+          },
+          {
+            "BearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Folder group ID"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GroupCreateRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Folder renamed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Group"
+                },
+                "example": {
+                  "id": "grp_95cd94075e3a",
+                  "name": "Test Folder Renamed",
+                  "createdAt": 1797156247458
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Folder name is required, or a folder with this name already exists",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid API key",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Folder not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Server error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "summary": "Delete a template folder group",
+        "description": "Delete a folder group. Fails with 409 if the group still contains templates — move them to another group first.",
+        "operationId": "deleteGroup",
+        "tags": [
+          "Folders"
+        ],
+        "security": [
+          {
+            "ApiKeyAuth": []
+          },
+          {
+            "BearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Folder group ID"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Folder deleted",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "deleted": {
+                      "type": "boolean",
+                      "example": true
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Folder not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Folder still contains templates — move them first",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid API key",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Server error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/templates/{id}/revisions": {
+      "get": {
+        "summary": "List template revisions",
+        "description": "Returns all saved revisions for a template, newest first. Each revision is a full snapshot of the template state at save time. The first item is the current version.",
+        "operationId": "listRevisions",
+        "tags": [
+          "Template Revisions"
+        ],
+        "security": [
+          {
+            "ApiKeyAuth": []
+          },
+          {
+            "BearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Template ID"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "List of revisions, newest first",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Revision"
+                  }
+                },
+                "example": [
+                  {
+                    "id": "rev_616865af383e",
+                    "createdAt": 1797238712689,
+                    "snapshot": {
+                      "name": "Landing Invoices",
+                      "schema": "[{\"name\":\"customer\",\"type\":\"object\",...}]",
+                      "groupId": "grp_616865af383e"
+                    }
+                  },
+                  {
+                    "id": "rev_1a2b3c4d5e6f",
+                    "createdAt": 1797156247458,
+                    "snapshot": {
+                      "name": "Landing Invoices",
+                      "schema": "[{\"name\":\"customer\",\"type\":\"object\",...}]",
+                      "groupId": null
+                    }
+                  }
+                ]
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid API key",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Template not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Server error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/templates/{id}/revisions/{revId}/restore": {
+      "post": {
+        "summary": "Restore a template revision",
+        "description": "Replace the current template with the state from this revision. The restore is itself recorded as a new revision, so it can be undone.",
+        "operationId": "restoreRevision",
+        "tags": [
+          "Template Revisions"
+        ],
+        "security": [
+          {
+            "ApiKeyAuth": []
+          },
+          {
+            "BearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Template ID"
+          },
+          {
+            "name": "revId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Revision ID"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Revision restored",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Template"
+                },
+                "example": {
+                  "id": "np_001",
+                  "name": "Landing Invoices",
+                  "schema": "[{\"name\":\"customer\",\"type\":\"object\",...}]",
+                  "filter": "{\"keepIf\":[\"landing\"]}",
+                  "keywords": "landing",
+                  "domain": "aviation",
+                  "groupId": "grp_616865af383e",
+                  "createdAt": 1797238800000
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Template or revision not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid API key",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Server error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
           }
         }
       }
