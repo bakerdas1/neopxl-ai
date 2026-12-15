@@ -64,7 +64,7 @@ curl -X POST '{{BASE_URL}}/api/extract?mode=async' \
   -F 'schema=[{"name":"invoiceNumber","type":"string","description":"Invoice number"}]'
   <button class="btn-copy-code" onclick="copyCurl('exApiExtract')" title="Copy"><svg fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="rgba(255,255,255,0.8)" style="width:16px;height:16px"><path stroke-linecap="round" stroke-linejoin="round" d="M15.666 3.888A2.25 2.25 0 0 0 13.5 2.25h-3c-1.03 0-1.9.693-2.166 1.638m7.332 0c.055.194.084.4.084.612v0a.75.75 0 0 1-.75.75H9a.75.75 0 0 1-.75-.75v0c0-.212.03-.418.084-.612m7.332 0c.646.049 1.288.11 1.927.184 1.1.128 1.907 1.077 1.907 2.185V19.5a2.25 2.25 0 0 1-2.25 2.25H6.75A2.25 2.25 0 0 1 4.5 19.5V6.257c0-1.108.806-2.057 1.907-2.185a48.208 48.208 0 0 1 1.927-.184"/></svg></button>
   </div>
-  <p style="margin-top:var(--spacing-sm)">Supported file types: <code>pdf, png, jpg, jpeg, txt, docx, html, xlsx, xls, csv</code></p>
+  <p style="margin-top:var(--spacing-sm)"><b>Supported file types:</b> <code>pdf, png, jpg, jpeg, txt, docx, html, xlsx, xls, csv</code></p>
 </div>
 
 <div class="api-card">
@@ -238,8 +238,8 @@ curl -X POST '{{BASE_URL}}/api/templates' \
   -H 'Content-Type: application/json' \
   -d '{
     "name": "Landing Invoices",
-    "schema": "[{\"name\":\"invoiceNumber\",\"type\":\"string\",\"description\":\"Invoice number\"}]",
-    "filter": "{\"keepIf\":[\"landing\"],\"dropIf\":[\"noise\"]}",
+    "schema": "[{"name":"invoiceNumber","type":"string","description":"Invoice number"}]",
+    "filter": "{"keepIf":["landing"],"dropIf":["noise"]}",
     "keywords": "landing, parking, take off",
     "domain": "aviation"
   }'
@@ -252,8 +252,106 @@ curl -X POST '{{BASE_URL}}/api/templates' \
   <p>Update or delete a template by id. PUT accepts the same JSON body as creation; DELETE removes it.</p>
 </div>
 
+<div class="section-title">Folders</div>
+
+<div class="api-card">
+  <div class="endpoint-head"><span class="method method-get">GET</span><code class="endpoint-path">/api/groups</code></div>
+  <p>List all template folder groups, newest first, with each group's template count.</p>
+  <div class="code-block" id="exGroups">
+curl -H 'X-API-Key: YOUR_API_KEY' \
+  '{{BASE_URL}}/api/groups'
+  <button class="btn-copy-code" onclick="copyCurl('exGroups')" title="Copy"><svg fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="rgba(255,255,255,0.8)" style="width:16px;height:16px"><path stroke-linecap="round" stroke-linejoin="round" d="M15.666 3.888A2.25 2.25 0 0 0 13.5 2.25h-3c-1.03 0-1.9.693-2.166 1.638m7.332 0c.055.194.084.4.084.612v0a.75.75 0 0 1-.75.75H9a.75.75 0 0 1-.75-.75v0c0-.212.03-.418.084-.612m7.332 0c.646.049 1.288.11 1.927.184 1.1.128 1.907 1.077 1.907 2.185V19.5a2.25 2.25 0 0 1-2.25 2.25H6.75A2.25 2.25 0 0 1 4.5 19.5V6.257c0-1.108.806-2.057 1.907-2.185a48.208 48.208 0 0 1 1.927-.184"/></svg></button>
+  </div>
+  <details class="resp"><summary>Response</summary><pre>[
+  { "id": "grp_616865af383e", "name": "Landing Invoices", "createdAt": 1797156247458, "templateCount": 3 },
+  { "id": "grp_95cd94075e3a", "name": "Ground Handling", "createdAt": 1797156248000, "templateCount": 0 }
+]</pre></details>
+</div>
+
+<div class="api-card">
+  <div class="endpoint-head"><span class="method method-post">POST</span><code class="endpoint-path">/api/groups</code></div>
+  <p>Create a new folder group. Body: <code>{"name": "Ground Handling"}</code>. The folder name must be unique.</p>
+  <div class="code-block" id="exGroupCreate">
+curl -X POST '{{BASE_URL}}/api/groups' \
+  -H 'X-API-Key: YOUR_API_KEY' \
+  -H 'Content-Type: application/json' \
+  -d '{"name":"Ground Handling"}'
+  <button class="btn-copy-code" onclick="copyCurl('exGroupCreate')" title="Copy"><svg fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="rgba(255,255,255,0.8)" style="width:16px;height:16px"><path stroke-linecap="round" stroke-linejoin="round" d="M15.666 3.888A2.25 2.25 0 0 0 13.5 2.25h-3c-1.03 0-1.9.693-2.166 1.638m7.332 0c.055.194.084.4.084.612v0a.75.75 0 0 1-.75.75H9a.75.75 0 0 1-.75-.75v0c0-.212.03-.418.084-.612m7.332 0c.646.049 1.288.11 1.927.184 1.1.128 1.907 1.077 1.907 2.185V19.5a2.25 2.25 0 0 1-2.25 2.25H6.75A2.25 2.25 0 0 1 4.5 19.5V6.257c0-1.108.806-2.057 1.907-2.185a48.208 48.208 0 0 1 1.927-.184"/></svg></button>
+  </div>
+  <details class="resp"><summary>Response</summary><pre>{
+  "id": "grp_95cd94075e3a",
+  "name": "Ground Handling",
+  "createdAt": 1797156247458
+}</pre></details>
+</div>
+
+<div class="api-card">
+  <div class="endpoint-head"><span class="method method-put">PUT</span><code class="endpoint-path">/api/groups/:id</code></div>
+  <p>Rename a folder group by id. Body: <code>{"name": "Renamed Group"}</code>. The new name must be unique.</p>
+  <div class="code-block" id="exGroupRename">
+curl -X PUT '{{BASE_URL}}/api/groups/grp_95cd94075e3a' \
+  -H 'X-API-Key: YOUR_API_KEY' \
+  -H 'Content-Type: application/json' \
+  -d '{"name":"Renamed Group"}'
+  <button class="btn-copy-code" onclick="copyCurl('exGroupRename')" title="Copy"><svg fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="rgba(255,255,255,0.8)" style="width:16px;height:16px"><path stroke-linecap="round" stroke-linejoin="round" d="M15.666 3.888A2.25 2.25 0 0 0 13.5 2.25h-3c-1.03 0-1.9.693-2.166 1.638m7.332 0c.055.194.084.4.084.612v0a.75.75 0 0 1-.75.75H9a.75.75 0 0 1-.75-.75v0c0-.212.03-.418.084-.612m7.332 0c.646.049 1.288.11 1.927.184 1.1.128 1.907 1.077 1.907 2.185V19.5a2.25 2.25 0 0 1-2.25 2.25H6.75A2.25 2.25 0 0 1 4.5 19.5V6.257c0-1.108.806-2.057 1.907-2.185a48.208 48.208 0 0 1 1.927-.184"/></svg></button>
+  </div>
+</div>
+
+<div class="api-card">
+  <div class="endpoint-head"><span class="method method-delete">DELETE</span><code class="endpoint-path">/api/groups/:id</code></div>
+  <p>Delete a folder group by id. Returns <code>409</code> if the group still contains templates — move them to another group first.</p>
+  <div class="code-block" id="exGroupDelete">
+curl -X DELETE '{{BASE_URL}}/api/groups/grp_95cd94075e3a' \
+  -H 'X-API-Key: YOUR_API_KEY'
+  <button class="btn-copy-code" onclick="copyCurl('exGroupDelete')" title="Copy"><svg fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="rgba(255,255,255,0.8)" style="width:16px;height:16px"><path stroke-linecap="round" stroke-linejoin="round" d="M15.666 3.888A2.25 2.25 0 0 0 13.5 2.25h-3c-1.03 0-1.9.693-2.166 1.638m7.332 0c.055.194.084.4.084.612v0a.75.75 0 0 1-.75.75H9a.75.75 0 0 1-.75-.75v0c0-.212.03-.418.084-.612m7.332 0c.646.049 1.288.11 1.927.184 1.1.128 1.907 1.077 1.907 2.185V19.5a2.25 2.25 0 0 1-2.25 2.25H6.75A2.25 2.25 0 0 1 4.5 19.5V6.257c0-1.108.806-2.057 1.907-2.185a48.208 48.208 0 0 1 1.927-.184"/></svg></button>
+  </div>
+</div>
+
+<div class="section-title">Template Revisions</div>
+
+<div class="api-card">
+  <div class="endpoint-head"><span class="method method-get">GET</span><code class="endpoint-path">/api/templates/:id/revisions</code></div>
+  <p>List all saved revisions for a template, newest first. Each revision is a full snapshot of the template state at save time. Up to 10 revisions are kept; saving an 11th evicts the oldest.</p>
+  <div class="code-block" id="exRevisions">
+curl -H 'X-API-Key: YOUR_API_KEY' \
+  '{{BASE_URL}}/api/templates/np_001/revisions'
+  <button class="btn-copy-code" onclick="copyCurl('exRevisions')" title="Copy"><svg fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="rgba(255,255,255,0.8)" style="width:16px;height:16px"><path stroke-linecap="round" stroke-linejoin="round" d="M15.666 3.888A2.25 2.25 0 0 0 13.5 2.25h-3c-1.03 0-1.9.693-2.166 1.638m7.332 0c.055.194.084.4.084.612v0a.75.75 0 0 1-.75.75H9a.75.75 0 0 1-.75-.75v0c0-.212.03-.418.084-.612m7.332 0c.646.049 1.288.11 1.927.184 1.1.128 1.907 1.077 1.907 2.185V19.5a2.25 2.25 0 0 1-2.25 2.25H6.75A2.25 2.25 0 0 1 4.5 19.5V6.257c0-1.108.806-2.057 1.907-2.185a48.208 48.208 0 0 1 1.927-.184"/></svg></button>
+  </div>
+  <details class="resp"><summary>Response</summary><pre>[
+  {
+    "id": "rev_616865af383e",
+    "createdAt": 1797238712689,
+    "snapshot": {
+      "name": "Landing Invoices",
+      "schema": "[{"name":"customer","type":"object",...}]",
+      "groupId": "grp_616865af383e"
+    }
+  },
+  {
+    "id": "rev_1a2b3c4d5e6f",
+    "createdAt": 1797156247458,
+    "snapshot": {
+      "name": "Landing Invoices",
+      "schema": "[{"name":"customer","type":"object",...}]",
+      "groupId": null
+    }
+  }
+]</pre></details>
+</div>
+
+<div class="api-card">
+  <div class="endpoint-head"><span class="method method-post">POST</span><code class="endpoint-path">/api/templates/:id/revisions/:revId/restore</code></div>
+  <p>Replace the current template with the state from a previous revision. The restore is itself recorded as a new revision, so it can be undone.</p>
+  <div class="code-block" id="exRevisionRestore">
+curl -X POST '{{BASE_URL}}/api/templates/np_001/revisions/rev_616865af383e/restore' \
+  -H 'X-API-Key: YOUR_API_KEY'
+  <button class="btn-copy-code" onclick="copyCurl('exRevisionRestore')" title="Copy"><svg fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="rgba(255,255,255,0.8)" style="width:16px;height:16px"><path stroke-linecap="round" stroke-linejoin="round" d="M15.666 3.888A2.25 2.25 0 0 0 13.5 2.25h-3c-1.03 0-1.9.693-2.166 1.638m7.332 0c.055.194.084.4.084.612v0a.75.75 0 0 1-.75.75H9a.75.75 0 0 1-.75-.75v0c0-.212.03-.418.084-.612m7.332 0c.646.049 1.288.11 1.927.184 1.1.128 1.907 1.077 1.907 2.185V19.5a2.25 2.25 0 0 1-2.25 2.25H6.75A2.25 2.25 0 0 1 4.5 19.5V6.257c0-1.108.806-2.057 1.907-2.185a48.208 48.208 0 0 1 1.927-.184"/></svg></button>
+  </div>
+</div>
+
 <div class="section-title">Account &amp; Stats</div>
 
+<div class="settings-card" style="margin-top:var(--spacing-lg)">
 <div class="api-card">
   <div class="endpoint-head"><span class="method method-get">GET</span><code class="endpoint-path">/api/keys</code></div>
   <p>List API keys for the current user.</p>
@@ -291,6 +389,7 @@ curl -X POST '{{BASE_URL}}/api/templates' \
   { "name": "Landing Invoices", "count": 76, "cost": 4.4536 },
   { "name": "Raw Markdown", "count": 1, "cost": 0 }
 ]</pre></details>
+</div>
 </div>
 
 <div class="settings-card" style="margin-top:var(--spacing-lg)">
