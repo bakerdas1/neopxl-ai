@@ -123,9 +123,11 @@ CREATE TABLE IF NOT EXISTS job_reports (
   accurate BOOLEAN,
   comment TEXT,
   priority TEXT,
+  proposed_solution TEXT,
   status TEXT NOT NULL DEFAULT 'open',
   created_at BIGINT
 );
+ALTER TABLE job_reports ADD COLUMN IF NOT EXISTS proposed_solution TEXT;
 CREATE INDEX IF NOT EXISTS idx_job_reports_status ON job_reports(status);
 
 CREATE TABLE IF NOT EXISTS app_settings (

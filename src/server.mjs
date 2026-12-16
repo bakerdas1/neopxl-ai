@@ -1904,6 +1904,7 @@ const server = createServer(async (req, res) => {
     const updates = {};
     if (data.priority !== undefined) updates.priority = data.priority || null;
     if (data.status !== undefined) updates.status = data.status;
+    if (data.proposedSolution !== undefined) updates.proposedSolution = data.proposedSolution || null;
     const updated = await updateReport(jobId, updates);
     if (!updated) return sendJSON(res, 404, { error: 'Report not found' });
     return sendJSON(res, 200, { success: true });

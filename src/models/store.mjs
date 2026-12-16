@@ -8,7 +8,7 @@ function jsonb(v) {
   return v === undefined || v === null ? null : JSON.stringify(v);
 }
 
-const REPORT_COLS = 'r.extracted_all AS report_extracted_all, r.accurate AS report_accurate, r.comment AS report_comment, r.priority AS report_priority, r.status AS report_status, r.created_at AS report_created_at';
+const REPORT_COLS = 'r.extracted_all AS report_extracted_all, r.accurate AS report_accurate, r.comment AS report_comment, r.priority AS report_priority, r.proposed_solution AS report_proposed_solution, r.status AS report_status, r.created_at AS report_created_at';
 const REPORT_JOIN = 'LEFT JOIN job_reports r ON r.job_id = j.id';
 
 export async function loadStore() {}
@@ -65,6 +65,7 @@ function rowToJob(r) {
     reportAccurate: r.report_accurate ?? null,
     reportComment: r.report_comment ?? null,
     reportPriority: r.report_priority ?? null,
+    reportProposedSolution: r.report_proposed_solution ?? null,
     reportStatus: r.report_status ?? null,
     reportCreatedAt: r.report_created_at == null ? null : Number(r.report_created_at),
   };
@@ -383,6 +384,7 @@ export async function updateReport(jobId, updates) {
   const vals = [];
   if (updates.priority !== undefined) { cols.push(`priority = $${vals.length + 1}`); vals.push(updates.priority || null); }
   if (updates.status !== undefined) { cols.push(`status = $${vals.length + 1}`); vals.push(updates.status); }
+  if (updates.proposedSolution !== undefined) { cols.push(`proposed_solution = $${vals.length + 1}`); vals.push(updates.proposedSolution || null); }
   if (!cols.length) return null;
   const r = await pool.query(`UPDATE job_reports SET ${cols.join(', ')} WHERE job_id = $${vals.length + 1} RETURNING job_id`, [...vals, jobId]);
   return r.rows[0] ? r.rows[0].job_id : null;
@@ -394,7 +396,7 @@ export async function getReports(filter = {}) {
   const conds = ['1=1'];
   if (filter.status) { params.push(filter.status); conds.push(`r.status = $${params.length}`); }
   if (filter.priority) { params.push(filter.priority); conds.push(`r.priority = $${params.length}`); }
-  if (filter.q) { params.push(`%${filter.q}%`); conds.push(`(COALESCE(j.file_name,'') ILIKE $${params.length} OR r.job_id ILIKE $${params.length} OR r.comment ILIKE $${params.length})`); }
+  if (filter.q) { params.push(`%${filter.q}%`); conds.push(`(COALESCE(j.file_name,'') ILIKE $${params.length} OR r.job_id ILIKE $${params.length} OR r.comment ILIKE $${params.length} OR COALESCE(r.proposed_solution,'') ILIKE $${params.length})`); }
   const q = await pool.query(`SELECT ${cols} FROM job_reports r LEFT JOIN jobs j ON j.id = r.job_id LEFT JOIN users u ON u.id = j.user_id WHERE ${conds.join(' AND ')} ORDER BY r.created_at DESC`, params);
   return q.rows.map(row => ({ ...rowToJob(row), jobExists: row.job_exists === true }));
 }
