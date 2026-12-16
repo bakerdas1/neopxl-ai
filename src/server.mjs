@@ -1905,6 +1905,8 @@ const server = createServer(async (req, res) => {
     if (data.priority !== undefined) updates.priority = data.priority || null;
     if (data.status !== undefined) updates.status = data.status;
     if (data.proposedSolution !== undefined) updates.proposedSolution = data.proposedSolution || null;
+    if (data.extractedAll !== undefined) updates.extractedAll = data.extractedAll === true || data.extractedAll === 'true';
+    if (data.accurate !== undefined) updates.accurate = data.accurate === true || data.accurate === 'true';
     const updated = await updateReport(jobId, updates);
     if (!updated) return sendJSON(res, 404, { error: 'Report not found' });
     return sendJSON(res, 200, { success: true });

@@ -385,6 +385,8 @@ export async function updateReport(jobId, updates) {
   if (updates.priority !== undefined) { cols.push(`priority = $${vals.length + 1}`); vals.push(updates.priority || null); }
   if (updates.status !== undefined) { cols.push(`status = $${vals.length + 1}`); vals.push(updates.status); }
   if (updates.proposedSolution !== undefined) { cols.push(`proposed_solution = $${vals.length + 1}`); vals.push(updates.proposedSolution || null); }
+  if (updates.extractedAll !== undefined) { cols.push(`extracted_all = $${vals.length + 1}`); vals.push(updates.extractedAll ? true : false); }
+  if (updates.accurate !== undefined) { cols.push(`accurate = $${vals.length + 1}`); vals.push(updates.accurate ? true : false); }
   if (!cols.length) return null;
   const r = await pool.query(`UPDATE job_reports SET ${cols.join(', ')} WHERE job_id = $${vals.length + 1} RETURNING job_id`, [...vals, jobId]);
   return r.rows[0] ? r.rows[0].job_id : null;

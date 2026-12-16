@@ -17,6 +17,10 @@
 .support-cell-select{padding:5px 8px;border:1px solid var(--hairline-strong);border-radius:var(--rounded-sm);font-family:var(--font-family);font-size:12px;color:var(--ink);background:var(--canvas);cursor:pointer}
 .support-solution-input{width:100%;min-width:220px;min-height:52px;padding:6px 8px;border:1px solid var(--hairline-strong);border-radius:var(--rounded-sm);font-family:var(--font-family);font-size:12px;color:var(--ink);background:var(--canvas);resize:vertical;line-height:1.5}
 .support-solution-input:focus{outline:none;border-color:var(--brand-green-dark);box-shadow:0 0 0 3px var(--focus-ring)}
+.support-yn-toggle{display:inline-block;padding:1px 8px;border-radius:999px;font-size:11px;font-weight:600;background:var(--canvas);border:1px solid var(--hairline-strong);color:var(--ink);cursor:pointer}
+.support-yn-toggle.yes{background:rgba(0,237,100,0.1);color:var(--brand-green-dark);border-color:rgba(0,237,100,0.3)}
+.support-yn-toggle.no{background:rgba(219,48,48,0.1);color:#DB3030;border-color:rgba(219,48,48,0.3)}
+.support-yn-toggle:hover{border-color:var(--brand-green-dark)}
 .support-empty{text-align:center;padding:var(--spacing-xxl);color:var(--steel)}
 </style>
 
@@ -100,8 +104,8 @@ function renderReports(reports) {
         <div style="font-size:11px;color:var(--steel);margin-top:2px"><code>${esc(r.id)}</code></div>
       </td>
       <td style="max-width:380px;line-height:1.5">${esc(r.reportComment || '—')}</td>
-      <td><span class="support-yn ${r.reportExtractedAll ? 'yes' : 'no'}">${r.reportExtractedAll ? 'Yes' : 'No'}</span></td>
-      <td><span class="support-yn ${r.reportAccurate ? 'yes' : 'no'}">${r.reportAccurate ? 'Yes' : 'No'}</span></td>
+      <td><button class="support-yn-toggle ${r.reportExtractedAll ? 'yes' : 'no'}" onclick="toggleReport('${esc(r.id)}', 'extractedAll', ${!r.reportExtractedAll})">${r.reportExtractedAll ? 'Yes' : 'No'}</button></td>
+      <td><button class="support-yn-toggle ${r.reportAccurate ? 'yes' : 'no'}" onclick="toggleReport('${esc(r.id)}', 'accurate', ${!r.reportAccurate})">${r.reportAccurate ? 'Yes' : 'No'}</button></td>
       <td>
         <select class="support-cell-select" data-field="priority" onchange="updateReport('${esc(r.id)}', this)">
           <option value="" ${!r.reportPriority ? 'selected' : ''}>—</option>
@@ -147,6 +151,16 @@ async function saveSolution(jobId, ta) {
   } else {
     ta.dataset.original = val;
   }
+}
+
+async function toggleReport(jobId, field, value) {
+  const r = await apiFetch('/api/reports/' + jobId, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ [field]: value }) });
+  if (!r.ok) {
+    const d = await r.json().catch(() => ({}));
+    alert('Update failed: ' + (d.error || 'Unknown error'));
+    return;
+  }
+  loadReports();
 }
 
 loadReports();
