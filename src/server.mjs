@@ -2751,11 +2751,17 @@ function hasExtractedData(data) {
 }
 
 // The enhanced-VLM (vision) fallback can only run on vision-capable models:
-// Gemini (all), OpenAI vision models, and the local llama3.2-vision. Text-only
-// local models (phi4-mini, mistral, gemma4, qwen3-coder) would crash in the
-// core module with "No provider found" — so skip it for them.
+// Gemini (all), OpenAI vision models, the local llama3.2-vision, and the
+// LFM2.5-VL-450M-Extract GGUF (vision extraction model). Text-only local
+// models (phi4-mini, mistral, gemma4, qwen3-coder) would crash in the core
+// module with "No provider found" — so skip it for them.
+//
+// NOTE: LFM2.5-VL-450M-Extract expects IMAGE input, not text/markdown. For
+// text-based PDFs with extractable text, use a text model (Gemini, qwen3,
+// etc.). For scanned/image PDFs, the vision fallback converts pages to images
+// before sending them to this model.
 function isVisionCapableModel(model) {
-  return OpenAIModels.includes(model) || GoogleModels.includes(model) || model === 'llama3.2-vision';
+  return OpenAIModels.includes(model) || GoogleModels.includes(model) || model === 'llama3.2-vision' || model === 'hf.co/LiquidAI/LFM2.5-VL-450M-Extract-GGUF:Q4_K_M';
 }
 
 async function runExtractionWithFallback(coreResult, schemaUsed, model, opts = {}, jobId) {
