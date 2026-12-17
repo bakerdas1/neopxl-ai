@@ -2,6 +2,7 @@ import { LLMParams } from "./types";
 export declare const validateLLMParams: (params: Partial<LLMParams>) => LLMParams;
 export declare const encodeImageToBase64: (imagePath: string) => Promise<string>;
 export declare const formatMarkdown: (text: string) => string;
+export declare const isPrivateOrReservedHost: (hostname: string) => boolean;
 export declare const isString: (value: string | null) => value is string;
 export declare const isValidUrl: (string: string) => boolean;
 export declare const downloadFile: ({ filePath, tempDir, }: {

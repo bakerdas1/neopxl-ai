@@ -26,7 +26,7 @@ var __importDefault = (this && this.__importDefault) || function (mod) {
     return (mod && mod.__esModule) ? mod : { "default": mod };
 };
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.convertKeysToSnakeCase = exports.convertFileToPdf = exports.convertPdfToImages = exports.getTextFromImage = exports.downloadFile = exports.isValidUrl = exports.isString = exports.formatMarkdown = exports.encodeImageToBase64 = exports.validateLLMParams = void 0;
+exports.convertKeysToSnakeCase = exports.convertFileToPdf = exports.convertPdfToImages = exports.getTextFromImage = exports.downloadFile = exports.isValidUrl = exports.isString = exports.isPrivateOrReservedHost = exports.formatMarkdown = exports.encodeImageToBase64 = exports.validateLLMParams = void 0;
 const libreoffice_convert_1 = require("libreoffice-convert");
 const child_process_1 = require("child_process");
 const promises_1 = require("stream/promises");
@@ -107,29 +107,33 @@ const formatMarkdown = (text) => {
 };
 exports.formatMarkdown = formatMarkdown;
 const isPrivateOrReservedHost = (hostname) => {
-    const h = (hostname || "").toLowerCase().trim();
-    if (
-        h === "localhost" ||
+    const h = hostname.toLowerCase().trim();
+    if (h === "localhost" ||
         h === "127.0.0.1" ||
         h === "::1" ||
         h === "0.0.0.0" ||
         h === "169.254.169.254" ||
         h.endsWith(".localhost") ||
         h.endsWith(".local") ||
-        h.endsWith(".internal")
-    ) {
+        h.endsWith(".internal")) {
         return true;
     }
     const ipv4Match = h.match(/^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/);
     if (ipv4Match) {
         const a = Number(ipv4Match[1]);
         const b = Number(ipv4Match[2]);
-        if (a === 10) return true;
-        if (a === 127) return true;
-        if (a === 0) return true;
-        if (a === 169 && b === 254) return true;
-        if (a === 172 && b >= 16 && b <= 31) return true;
-        if (a === 192 && b === 168) return true;
+        if (a === 10)
+            return true;
+        if (a === 127)
+            return true;
+        if (a === 0)
+            return true;
+        if (a === 169 && b === 254)
+            return true;
+        if (a === 172 && b >= 16 && b <= 31)
+            return true;
+        if (a === 192 && b === 168)
+            return true;
     }
     return false;
 };
@@ -149,7 +153,7 @@ const isValidUrl = (string) => {
     if (url.protocol !== "http:" && url.protocol !== "https:") {
         return false;
     }
-    if (isPrivateOrReservedHost(url.hostname)) {
+    if ((0, exports.isPrivateOrReservedHost)(url.hostname)) {
         return false;
     }
     return true;

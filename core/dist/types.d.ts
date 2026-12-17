@@ -5,7 +5,8 @@ export declare enum OpenAIModels {
     GPT_4_1_MINI = "gpt-4.1-mini"
 }
 export declare enum LocalModels {
-    LLAMA3_2_VISION = "llama3.2-vision"
+    LLAMA3_2_VISION = "llama3.2-vision",
+    LFM2_5_VL_450M_EXTRACT = "hf.co/LiquidAI/LFM2.5-VL-450M-Extract-GGUF:Q4_K_M"
 }
 export declare enum GoogleModels {
     GEMINI_4_ARGON = "gemini-4-argon",
