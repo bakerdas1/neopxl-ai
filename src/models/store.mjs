@@ -510,6 +510,14 @@ export async function deleteJob(id) {
   return d.rowCount > 0;
 }
 
+export async function cancelJob(id) {
+  const r = await pool.query(
+    `UPDATE jobs SET status = 'error', error = 'Cancelled by user', completed_at = $1 WHERE id = $2 AND status = 'in-progress' RETURNING id`,
+    [Date.now(), id]
+  );
+  return r.rowCount > 0;
+}
+
 export async function markOrphanedJobsAsError(beforeTs) {
   // Only mark jobs that existed before this server started; anything created after
   // the start time belongs to this process and must not be treated as orphaned.

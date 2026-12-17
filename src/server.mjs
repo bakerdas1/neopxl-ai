@@ -8,7 +8,7 @@ const __dirname = dirname(fileURLToPath(import.meta.url));
 import { tmpdir } from 'os';
 import crypto from 'crypto';
 import pLimit from 'p-limit';
-import { loadStore, addJob, updateJob, getStats, getFailureStats, getTicketCounts, getJobs, getJobCards, getJobCounts, shareJob, getJobShares, getShareForUser, getSharedJobCards, getSharedJobCounts, reportJob, updateReport, getReports, getTemplates, addTemplate, updateTemplate, deleteTemplate, cloneTemplate, getGroups, addGroup, updateGroup, deleteGroup, getRevisions, restoreRevision, getUsers, getUserByEmail, addUser, updateUser, deleteUser, setUserActive, getCompanies, addCompany, updateCompany, deleteCompany, createApiKey, getUserApiKeys, revokeApiKey, getApiKeyUser, deleteJob, markOrphanedJobsAsError, getJobResultData, getSetting, setSetting, getRoles, getRole, addRole, updateRole, deleteRole, getUserPermissions, getUserAuth } from './models/store.mjs';
+import { loadStore, addJob, updateJob, getStats, getFailureStats, getTicketCounts, getJobs, getJobCards, getJobCounts, shareJob, getJobShares, getShareForUser, getSharedJobCards, getSharedJobCounts, reportJob, updateReport, getReports, getTemplates, addTemplate, updateTemplate, deleteTemplate, cloneTemplate, getGroups, addGroup, updateGroup, deleteGroup, getRevisions, restoreRevision, getUsers, getUserByEmail, addUser, updateUser, deleteUser, setUserActive, getCompanies, addCompany, updateCompany, deleteCompany, createApiKey, getUserApiKeys, revokeApiKey, deleteJob, cancelJob, markOrphanedJobsAsError, getJobResultData, getSetting, setSetting, getRoles, getRole, addRole, updateRole, deleteRole, getUserPermissions, getUserAuth } from './models/store.mjs';
 import { PERMISSION_KEYS, fullPermissions, permissionLabel } from './middlewares/permissions.mjs';
 import { hashPassword, comparePassword, signToken, verifyToken, authGuard } from './middlewares/auth.mjs';
 import 'dotenv/config';
@@ -1828,6 +1828,21 @@ const server = createServer(async (req, res) => {
     const removed = await deleteJob(taskId);
     if (!removed) return sendJSON(res, 404, { error: 'Task not found' });
     return sendJSON(res, 200, { success: true });
+  }
+
+  if (url.pathname.startsWith('/api/tasks/') && req.method === 'DELETE' && url.pathname.endsWith('/cancel')) {
+    const user = await authWithPerm(req, res, 'tasks.delete');
+    if (!user) return;
+    const taskId = url.pathname.split('/')[3];
+    if (!taskId) return sendJSON(res, 400, { error: 'Missing task id' });
+    const job = (await getJobs(user.id, user.role === 1, { includeShared: true, companyId: user.company_id || null })).find(j => j.id === taskId);
+    if (!job) return sendJSON(res, 404, { error: 'Task not found' });
+    if (user.role !== 1 && job.userId !== user.id) return sendJSON(res, 403, { error: 'Only the task owner can cancel this task' });
+    if (job.status !== 'in-progress') return sendJSON(res, 400, { error: 'Task is not running' });
+    const cancelled = await cancelJob(taskId);
+    if (!cancelled) return sendJSON(res, 404, { error: 'Task not found or already completed' });
+    jobs.delete(taskId);
+    return sendJSON(res, 200, { success: true, message: 'Task cancelled' });
   }
 
   if (url.pathname.startsWith('/api/tasks/') && req.method === 'POST') {
