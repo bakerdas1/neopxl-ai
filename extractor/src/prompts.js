@@ -32,6 +32,7 @@ RULES
    - Amounts belong in currency-neutral fields (for example \`line_total\`, \`net_amount\`). Put an amount denominated in the document's currency in the neutral field.
    - A field whose name ends with a currency code (for example \`line_total_aed\`, \`total_usd\`) may be populated ONLY when the document explicitly states that amount in that currency. Never put an INR amount in a field named for AED, or a EUR amount in a field named for USD.
    - Never convert amounts between currencies and never invent an exchange rate.
+   - AMOUNT VALUES ARE BARE NUMBERS: an amount/price/rate/charge value must contain ONLY the number itself — never a currency code, symbol, or unit suffix. Extract \`455,20\`, not \`455,20 ZU\`, \`455,20 €\`, or \`455,20 EUR\`. (The currency belongs in the separate \`currency\` / \`*_currency\` field, not glued to the number.)
 
    AVIATION / AIRCRAFT / FLIGHT FIELDS (highest priority – never miss these):
    - Aircraft Registration / Tail Number (also called Reg, A/C Reg, Registration Mark, MSN, Serial if linked to reg)
