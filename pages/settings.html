@@ -1,12 +1,12 @@
 <style>
 .settings-layout { display: flex; gap: var(--spacing-lg); margin-top: var(--spacing-md); align-items: flex-start; }
 .settings-nav { display: flex; flex-direction: column; gap: 4px; width: 220px; flex-shrink: 0; border-right: 1px solid var(--hairline-soft); padding-right: var(--spacing-md); }
-.settings-tab { width: 100%; text-align: left; justify-content: flex-start; padding: var(--spacing-sm) var(--spacing-md); border-radius: var(--rounded-full); border: none; background: transparent; color: var(--slate); font-weight: 500; cursor: pointer; transition: background .15s, color .15s; }
+.settings-tab { width: 100%; text-align: left; justify-content: flex-start; padding: var(--spacing-sm) var(--spacing-md); border-radius: var(--rounded-full); border: none; background: transparent; color: var(--slate); font-weight: var(--fw-medium); font-size: var(--fs-body-sm); cursor: pointer; transition: background .15s, color .15s; }
 .settings-tab:hover { background: var(--surface-soft); color: var(--ink); }
 .settings-tab.active { background: var(--brand-green); color: var(--on-primary); border: none; box-shadow: none; }
 .settings-content { flex: 1; min-width: 0; }
 .toggle-row { display: flex; align-items: center; justify-content: space-between; gap: var(--spacing-md); padding: var(--spacing-sm) var(--spacing-md); border: 1px solid var(--hairline-soft); border-radius: var(--rounded-md); margin-bottom: var(--spacing-sm); }
-.toggle-row .toggle-desc { font-size: 12px; color: var(--steel); }
+.toggle-row .toggle-desc { font-size: var(--fs-caption); color: var(--steel); }
 .toggle { position: relative; width: 44px; height: 24px; flex-shrink: 0; }
 .toggle input { position: absolute; opacity: 0; width: 0; height: 0; }
 .toggle .track { position: absolute; inset: 0; background: #e5e7eb; border: 1px solid #cbd5e1; border-radius: 999px; transition: background .15s, border-color .15s; cursor: pointer; }
@@ -23,8 +23,8 @@
 .provider-card input[type=radio]:checked::after { content: ''; position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: 9px; height: 9px; background: #fff; border-radius: 50%; }
 .provider-card input[type=radio]:focus-visible { outline: 2px solid var(--brand-green); outline-offset: 2px; }
 .provider-logo { width: 44px; height: 44px; border-radius: 10px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; color: #fff; margin: 0 auto 0 0; }
-.provider-card p { font-size: 13px; font-weight: 700; color: var(--ink); margin: 0; line-height: 1; }
-.provider-card small { font-size: 10.5px; color: var(--steel); margin-top: 2px; line-height: 1.25; }
+.provider-card p { font-size: var(--fs-body-sm); font-weight: var(--fw-semibold); color: var(--ink); margin: 0; line-height: 1; }
+.provider-card small { font-size: var(--fs-micro); color: var(--steel); margin-top: 2px; line-height: 1.25; }
 </style>
 <div class="topbar"><h1>Settings</h1></div>
 <div class="settings-layout">
@@ -73,15 +73,15 @@
         </optgroup>
       </select>
     </div>
-    <div style="font-size:12px;color:var(--steel);margin-top:var(--spacing-sm)">API key is configured via the <code>GEMINI_API_KEY</code> environment variable.</div>
+    <div style="font-size:var(--fs-caption);color:var(--steel);margin-top:var(--spacing-sm)">API key is configured via the <code>GEMINI_API_KEY</code> environment variable.</div>
     <h3 style="margin-top:var(--spacing-lg)">Extraction Prompt</h3>
-    <p style="font-size:12px;color:var(--steel)">Base system prompt used for every extraction.</p>
+    <p style="font-size:var(--fs-caption);color:var(--steel)">Base system prompt used for every extraction.</p>
     <div class="form-group"><label>Base Prompt</label><textarea id="settingBasePrompt" rows="12"></textarea></div>
     <h3 style="margin-top:var(--spacing-lg)">Classification Prompt</h3>
-    <p style="font-size:12px;color:var(--steel)">Used by auto-classification. <code>{{TEMPLATES}}</code> is replaced with the live template list at runtime.</p>
+    <p style="font-size:var(--fs-caption);color:var(--steel)">Used by auto-classification. <code>{{TEMPLATES}}</code> is replaced with the live template list at runtime.</p>
     <div class="form-group"><label>Classify Prompt</label><textarea id="settingClassifyPrompt" rows="8"></textarea></div>
     <h3 style="margin-top:var(--spacing-lg)">Domains</h3>
-    <p style="font-size:12px;color:var(--steel)">JSON map of domain profiles.</p>
+    <p style="font-size:var(--fs-caption);color:var(--steel)">JSON map of domain profiles.</p>
     <div class="form-group"><label>Domains (JSON)</label><textarea id="settingDomains" rows="14"></textarea></div>
     <button class="btn btn-primary" onclick="saveAiSettings()">Save</button>
   </div>
@@ -121,7 +121,7 @@
 <div id="stab-parsers" class="settings-tab-content">
   <div class="settings-card">
     <h3>Document Parser</h3>
-    <p style="font-size:12px;color:var(--steel)">Choose the engine that converts uploaded PDFs to markdown before extraction.</p>
+    <p style="font-size:var(--fs-caption);color:var(--steel)">Choose the engine that converts uploaded PDFs to markdown before extraction.</p>
     <div class="form-group"><label>Parser</label>
       <select id="settingParser">
         <option value="ocria">OCRia-nano 8.1M (recommended)</option>
@@ -129,7 +129,7 @@
         <option value="pymupdf">PyMuPDF (fast, text-only PDFs)</option>
       </select>
     </div>
-    <div style="font-size:12px;color:var(--steel);margin-top:var(--spacing-sm)">OCRia-nano is fastest and handles clean tables; Docling 258M preserves complex multi-level table headers; PyMuPDF is a fallback for simple text PDFs.</div>
+    <div style="font-size:var(--fs-caption);color:var(--steel);margin-top:var(--spacing-sm)">OCRia-nano is fastest and handles clean tables; Docling 258M preserves complex multi-level table headers; PyMuPDF is a fallback for simple text PDFs.</div>
     <button class="btn btn-primary" onclick="saveParserSettings()">Save</button>
   </div>
 </div>
@@ -137,7 +137,7 @@
 <div id="stab-notifications" class="settings-tab-content">
   <div class="settings-card">
     <h3>Notifications</h3>
-    <p style="font-size:12px;color:var(--steel)">Choose which events send an email. Emails go to the recipient configured in the Email Connector tab.</p>
+    <p style="font-size:var(--fs-caption);color:var(--steel)">Choose which events send an email. Emails go to the recipient configured in the Email Connector tab.</p>
     <label class="toggle-row">
       <div>
         <strong>Notify on error</strong>
@@ -159,8 +159,8 @@
 <div id="stab-email" class="settings-tab-content">
   <div class="settings-card">
     <h3>Email Connector</h3>
-    <p style="font-size:12px;color:var(--steel)">Configure how notification emails are sent. No credentials are ever sent back to the browser.</p>
-    <div class="form-group"><label style="display:flex;align-items:center;gap:var(--spacing-sm);font-size:13px;font-weight:600">Provider</label></div>
+    <p style="font-size:var(--fs-caption);color:var(--steel)">Configure how notification emails are sent. No credentials are ever sent back to the browser.</p>
+    <div class="form-group"><label style="display:flex;align-items:center;gap:var(--spacing-sm);font-size:var(--fs-body-sm);font-weight:var(--fw-semibold)">Provider</label></div>
     <div class="provider-cards">
       <label class="provider-card">
         <input type="radio" name="emailProvider" value="smtp" onchange="toggleEmailProvider()">
@@ -277,7 +277,7 @@
       <div class="form-group"><label>Tenant ID</label><input type="text" id="emailAzureTenant"></div>
       <div class="form-group"><label>Email ID (sender mailbox)</label><input type="email" id="emailAzureEmailId" placeholder="sender@yourdomain.com"></div>
     </div>
-    <div id="emailStatus" style="margin:var(--spacing-sm) 0;font-size:12px;min-height:16px"></div>
+    <div id="emailStatus" style="margin:var(--spacing-sm) 0;font-size:var(--fs-caption);min-height:16px"></div>
     <div style="display:flex;gap:var(--spacing-sm)">
       <button class="btn btn-secondary" onclick="testEmailConnection()">Test Connection</button>
       <button class="btn btn-primary" onclick="saveEmailSettings()">Save</button>
@@ -336,7 +336,7 @@
       <div class="form-group"><label>Bucket</label><input type="text" id="stBucket" placeholder="neopxl-files"></div>
       <div class="form-group"><label>Prefix (optional)</label><input type="text" id="stPrefix" placeholder="uploads"></div>
     </div>
-    <div id="stStatus" style="margin-bottom:var(--spacing-sm);font-size:12px;min-height:16px"></div>
+    <div id="stStatus" style="margin-bottom:var(--spacing-sm);font-size:var(--fs-caption);min-height:16px"></div>
     <div style="display:flex;gap:var(--spacing-sm);justify-content:flex-end">
       <button type="button" class="btn btn-secondary" onclick="testStorageConnector()">Test Connection</button>
       <button type="button" class="btn btn-primary" id="stSaveBtn" onclick="saveStorageConnector()" disabled>Save Connector</button>
@@ -383,7 +383,7 @@ async function saveEmailSettings(){const r=await apiFetch('/api/email-settings',
 // Users
 function userInitials(u){const fn=(u.first_name||'').trim(),ln=(u.last_name||'').trim();if(fn||ln)return((fn[0]||'')+(ln[0]||'')).toUpperCase();const local=(u.email||'').split('@')[0].replace(/[0-9]+/g,'');const parts=local.split(/[._\-\s]+/).filter(Boolean);return(parts.slice(0,2).map(p=>(p[0]||'').toUpperCase()).join(''))||(u.email?u.email[0].toUpperCase():'?')}
 function userFullName(u){const fn=(u.first_name||'').trim(),ln=(u.last_name||'').trim();if(fn||ln)return[fn,ln].filter(Boolean).join(' ');return u.email}
-async function loadUsers(){if(currentUser.role!==1)return;const users=await apiFetch('/api/users').then(d=>d.json()).catch(()=>[]);document.getElementById('usersList').innerHTML=users.map(u=>{const archived=u.active===false;return `<div style="display:flex;align-items:center;padding:var(--spacing-sm) var(--spacing-md);border-bottom:1px solid var(--hairline-soft);gap:var(--spacing-md)"><div style="width:34px;height:34px;border-radius:50%;background:rgba(0,104,74,.1);color:var(--brand-green-dark);display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;flex-shrink:0">${esc(userInitials(u))}</div><div style="flex:1;min-width:0"><strong style="display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(userFullName(u))}</strong><div style="font-size:11px;color:var(--steel);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(u.email)} · ${u.role===1?'Admin':(esc(u.role_name)||'User (no role)')} · ${esc(u.company_name||'No company')}</div></div>${archived?'<span style="font-size:10px;background:rgba(219,48,48,.12);color:#DB3030;padding:2px 8px;border-radius:999px;flex-shrink:0">Archived</span>':''}<button class="btn btn-secondary btn-sm" onclick="editUser('${u.id}')">Edit</button><button class="btn btn-secondary btn-sm" onclick="resetUserPassword('${u.id}')">Reset Password</button>${currentUser.id!==u.id?(archived?`<button class="btn btn-secondary btn-sm" onclick="toggleUserActive('${u.id}',true)">Activate</button>`:`<button class="btn btn-danger btn-sm" onclick="toggleUserActive('${u.id}',false)">Archive</button>`):''}</div>`}).join('')}
+async function loadUsers(){if(currentUser.role!==1)return;const users=await apiFetch('/api/users').then(d=>d.json()).catch(()=>[]);document.getElementById('usersList').innerHTML=users.map(u=>{const archived=u.active===false;return `<div style="display:flex;align-items:center;padding:var(--spacing-sm) var(--spacing-md);border-bottom:1px solid var(--hairline-soft);gap:var(--spacing-md)"><div style="width:34px;height:34px;border-radius:50%;background:rgba(0,104,74,.1);color:var(--brand-green-dark);display:flex;align-items:center;justify-content:center;font-size:var(--fs-caption);font-weight:var(--fw-semibold);flex-shrink:0">${esc(userInitials(u))}</div><div style="flex:1;min-width:0"><strong style="display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(userFullName(u))}</strong><div style="font-size:var(--fs-micro);color:var(--steel);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(u.email)} · ${u.role===1?'Admin':(esc(u.role_name)||'User (no role)')} · ${esc(u.company_name||'No company')}</div></div>${archived?'<span style="font-size:var(--fs-micro);background:rgba(219,48,48,.12);color:#DB3030;padding:2px 8px;border-radius:999px;flex-shrink:0">Archived</span>':''}<button class="btn btn-secondary btn-sm" onclick="editUser('${u.id}')">Edit</button><button class="btn btn-secondary btn-sm" onclick="resetUserPassword('${u.id}')">Reset Password</button>${currentUser.id!==u.id?(archived?`<button class="btn btn-secondary btn-sm" onclick="toggleUserActive('${u.id}',true)">Activate</button>`:`<button class="btn btn-danger btn-sm" onclick="toggleUserActive('${u.id}',false)">Archive</button>`):''}</div>`}).join('')}
 async function toggleUserActive(id,active){if(active)await apiFetch('/api/users/'+id+'/activate',{method:'POST'});else{if(!confirm('Archive this user? They will lose access immediately, but their tasks are kept.'))return;await apiFetch('/api/users/'+id+'/archive',{method:'POST'})}loadUsers()}
 function generatePassword(){const nato=['Alpha','Bravo','Charlie','Delta','Echo','Foxtrot','Golf','Hotel','India','Juliet','Kilo','Lima','Mike','November','Oscar','Papa','Quebec','Romeo','Sierra','Tango','Uniform','Victor','Whiskey','X-ray','Yankee','Zulu'];const word=nato[Math.floor(Math.random()*nato.length)];const special='@#$%!'[Math.floor(Math.random()*5)];const num=String(Math.floor(Math.random()*100000)).padStart(5,'0');return word+special+num}
 async function resetUserPassword(id){const users=await apiFetch('/api/users').then(d=>d.json()).catch(()=>[]);const u=users.find(x=>x.id===id);if(!u)return;const pw=generatePassword();const r=await apiFetch('/api/users/'+id,{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({password:pw})});if(r.status===200){showModal('Password Reset','<p>New password for <strong>'+esc(u.email)+'</strong>:</p><p><code style="font-size:16px;letter-spacing:1px">'+esc(pw)+'</code></p>',pw)}else{alert('Failed to reset password')}}
@@ -428,8 +428,8 @@ const PERM_LABELS = {
 let roleKeys = [];
 let rolesCache = [];
 function defaultRolePerms(){const p={};roleKeys.forEach(k=>{p[k]=(k==='dashboard'||k==='schemas'||k.endsWith('.view')||k.endsWith('.read')||k.startsWith('fields.'))});return p}
-async function loadRoles(){if(currentUser.role!==1)return;const r=await apiFetch('/api/roles').then(d=>d.json()).catch(()=>({keys:[],roles:[]}));roleKeys=r.keys||[];rolesCache=r.roles||[];document.getElementById('rolesList').innerHTML=rolesCache.map(r=>`<div style="display:flex;align-items:center;justify-content:space-between;padding:var(--spacing-sm) var(--spacing-md);border-bottom:1px solid var(--hairline-soft);gap:var(--spacing-md)"><div style="flex:1;min-width:0"><strong>${esc(r.name)}</strong>${r.is_admin?' <span style="font-size:10px;background:rgba(0,237,100,.15);color:var(--brand-green-dark);padding:2px 8px;border-radius:999px">Admin (full access)</span>':''}<div style="font-size:11px;color:var(--steel)">${Object.keys(r.permissions||{}).filter(k=>r.permissions[k]).length} of ${roleKeys.length} permissions enabled</div></div>${r.is_admin?'':`<button class="btn btn-secondary btn-sm" onclick="openRoleEdit('${esc(r.id)}')">Edit</button><button class="btn btn-danger btn-sm" onclick="deleteRole('${esc(r.id)}')">Delete</button>`}</div>`).join('')}
-function renderPermChecks(perms){const box=document.getElementById('rolePerms');box.innerHTML=roleKeys.map(k=>`<label style="display:flex;align-items:center;gap:10px;padding:8px 0;font-size:13px;cursor:pointer;border-bottom:1px solid var(--hairline-soft)"><input type="checkbox" data-perm="${k}" style="width:auto;margin-right:8px;flex-shrink:0" ${perms[k]?'checked':''}> ${PERM_LABELS[k]||k}</label>`).join('')}
+async function loadRoles(){if(currentUser.role!==1)return;const r=await apiFetch('/api/roles').then(d=>d.json()).catch(()=>({keys:[],roles:[]}));roleKeys=r.keys||[];rolesCache=r.roles||[];document.getElementById('rolesList').innerHTML=rolesCache.map(r=>`<div style="display:flex;align-items:center;justify-content:space-between;padding:var(--spacing-sm) var(--spacing-md);border-bottom:1px solid var(--hairline-soft);gap:var(--spacing-md)"><div style="flex:1;min-width:0"><strong>${esc(r.name)}</strong>${r.is_admin?' <span style="font-size:var(--fs-micro);background:rgba(0,237,100,.15);color:var(--brand-green-dark);padding:2px 8px;border-radius:999px">Admin (full access)</span>':''}<div style="font-size:var(--fs-micro);color:var(--steel)">${Object.keys(r.permissions||{}).filter(k=>r.permissions[k]).length} of ${roleKeys.length} permissions enabled</div></div>${r.is_admin?'':`<button class="btn btn-secondary btn-sm" onclick="openRoleEdit('${esc(r.id)}')">Edit</button><button class="btn btn-danger btn-sm" onclick="deleteRole('${esc(r.id)}')">Delete</button>`}</div>`).join('')}
+function renderPermChecks(perms){const box=document.getElementById('rolePerms');box.innerHTML=roleKeys.map(k=>`<label style="display:flex;align-items:center;gap:10px;padding:8px 0;font-size:var(--fs-body-sm);cursor:pointer;border-bottom:1px solid var(--hairline-soft)"><input type="checkbox" data-perm="${k}" style="width:auto;margin-right:8px;flex-shrink:0" ${perms[k]?'checked':''}> ${PERM_LABELS[k]||k}</label>`).join('')}
 function openRoleModal(){document.getElementById('roleEditId').value='';document.getElementById('roleName').value='';renderPermChecks(defaultRolePerms());document.getElementById('roleSaveBtn').textContent='Save Role';document.getElementById('roleModalTitle').textContent='New Role';document.getElementById('roleModalOverlay').classList.add('open')}
 function closeRoleModal(){document.getElementById('roleModalOverlay').classList.remove('open')}
 function openRoleEdit(id){const r=rolesCache.find(x=>x.id===id);if(!r)return;document.getElementById('roleEditId').value=r.id;document.getElementById('roleName').value=r.name;renderPermChecks(r.permissions||{});document.getElementById('roleSaveBtn').textContent='Update Role';document.getElementById('roleModalTitle').textContent='Edit Role';document.getElementById('roleModalOverlay').classList.add('open')}
@@ -446,21 +446,21 @@ function esc(s){return (s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replac
 function toggleStType(){document.getElementById('stS3Fields').style.display=document.getElementById('stType').value==='s3'?'block':'none';resetStStatus()}
 function resetStStatus(){stTested=false;document.getElementById('stSaveBtn').disabled=true;const el=document.getElementById('stStatus');el.textContent='';el.style.color=''}
 function setStStatus(msg,color){const el=document.getElementById('stStatus');el.style.color=color||'';el.textContent=msg}
-async function loadStorageSettings(){if(currentUser.role!==1)return;const r=await apiFetch('/api/storage').then(d=>d.json()).catch(()=>({connectors:[],activeId:null}));const grid=document.getElementById('storageGrid');const conns=r.connectors||[];if(!conns.length){grid.innerHTML='<div style="grid-column:1/-1;color:var(--steel);font-size:13px;padding:var(--spacing-md) 0">No storage connectors yet. Click "Add Storage Connector" to get started.</div>';return}grid.innerHTML=conns.map(c=>{
+async function loadStorageSettings(){if(currentUser.role!==1)return;const r=await apiFetch('/api/storage').then(d=>d.json()).catch(()=>({connectors:[],activeId:null}));const grid=document.getElementById('storageGrid');const conns=r.connectors||[];if(!conns.length){grid.innerHTML='<div style="grid-column:1/-1;color:var(--steel);font-size:var(--fs-body-sm);padding:var(--spacing-md) 0">No storage connectors yet. Click "Add Storage Connector" to get started.</div>';return}grid.innerHTML=conns.map(c=>{
   const typeLabel=c.type==='s3'?'S3 / S3-compatible':'Local';
   const meta=c.type==='s3'?((c.s3.bucket||'')+(c.s3.region?' · '+c.s3.region:'')):'uploads/ directory';
   return `<div style="border:1px solid ${c.active?'var(--brand,rgba(34,197,94,.5))':'var(--hairline-soft)'};border-radius:8px;padding:var(--spacing-md);display:flex;flex-direction:column;gap:var(--spacing-sm)">
     <div style="display:flex;align-items:center;gap:var(--spacing-sm)">
       <div style="width:40px;height:40px;border-radius:8px;background:${c.active?'rgba(34,197,94,.12)':'rgba(255,255,255,.06)'};color:${c.active?'#22c55e':'var(--steel)'};display:flex;align-items:center;justify-content:center;flex-shrink:0">${STORAGE_ICONS[c.type]||STORAGE_ICONS.local}</div>
       <div style="flex:1;min-width:0">
-        <strong style="display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:13px">${esc(c.name)}</strong>
-        <span style="font-size:11px;color:var(--steel)">${typeLabel}</span>
+        <strong style="display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:var(--fs-body-sm)">${esc(c.name)}</strong>
+        <span style="font-size:var(--fs-micro);color:var(--steel)">${typeLabel}</span>
       </div>
-      ${c.active?'<span style="font-size:10px;background:rgba(34,197,94,.15);color:#22c55e;padding:2px 8px;border-radius:999px;white-space:nowrap">Active</span>':''}
+      ${c.active?'<span style="font-size:var(--fs-micro);background:rgba(34,197,94,.15);color:#22c55e;padding:2px 8px;border-radius:999px;white-space:nowrap">Active</span>':''}
     </div>
-    ${c.type==='s3'?`<div style="font-size:11px;color:var(--steel);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(meta)}</div>`:''}
+    ${c.type==='s3'?`<div style="font-size:var(--fs-micro);color:var(--steel);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(meta)}</div>`:''}
     <div style="display:flex;align-items:center;justify-content:space-between;margin-top:auto">
-      <span style="display:inline-flex;align-items:center;gap:5px;font-size:11px;color:#22c55e"><span style="width:7px;height:7px;border-radius:50%;background:#22c55e;display:inline-block"></span>${c.status==='connected'?'Connected':'Unknown'}</span>
+      <span style="display:inline-flex;align-items:center;gap:5px;font-size:var(--fs-micro);color:#22c55e"><span style="width:7px;height:7px;border-radius:50%;background:#22c55e;display:inline-block"></span>${c.status==='connected'?'Connected':'Unknown'}</span>
       <div style="display:flex;gap:6px">
         ${c.active?'':`<button class="btn btn-secondary btn-sm" onclick="setActiveStorage('${c.id}')">Use</button>`}
         <button class="btn btn-danger btn-sm" onclick="deleteStorage('${c.id}')">Delete</button>

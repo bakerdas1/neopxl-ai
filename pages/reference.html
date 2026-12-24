@@ -395,34 +395,34 @@ curl -X POST '{{BASE_URL}}/api/templates/np_001/revisions/rev_616865af383e/resto
 <div class="settings-card" style="margin-top:var(--spacing-lg)">
   <h3>Error responses</h3>
   <p>All endpoints return <code>400</code> for invalid requests, <code>401</code> for missing/invalid authentication, <code>404</code> for unknown resources, and <code>500</code> for server errors.</p>
-  <pre style="background:var(--canvas-dark);color:var(--brand-green);padding:var(--spacing-md);border-radius:var(--rounded-md);font-size:12px;margin-top:var(--spacing-sm)">{ "error": "Unauthorized — missing valid authentication" }</pre>
+  <pre style="background:var(--canvas-dark);color:var(--brand-green);padding:var(--spacing-md);border-radius:var(--rounded-md);font-size:var(--fs-caption);margin-top:var(--spacing-sm)">{ "error": "Unauthorized — missing valid authentication" }</pre>
 </div>
 
 <style>
 .ref-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: var(--spacing-md); }
 .ref-item { background: var(--surface); border: 1px solid var(--hairline); border-radius: var(--rounded-md); padding: var(--spacing-sm) var(--spacing-md); }
-.ref-item-label { font-size: 11px; color: var(--steel); text-transform: uppercase; letter-spacing: 0.4px; font-weight: 600; margin-bottom: 4px; }
-.ref-item-value { font-size: 12px; color: var(--ink); word-break: break-all; }
+.ref-item-label { font-size: var(--fs-micro); color: var(--steel); text-transform: capitalize; letter-spacing: 0.4px; font-weight: var(--fw-semibold); margin-bottom: 4px; }
+.ref-item-value { font-size: var(--fs-caption); color: var(--ink); word-break: break-all; }
 .api-card { background: var(--canvas); border-radius: var(--rounded-lg); padding: var(--spacing-lg); border: 1px solid var(--hairline); box-shadow: var(--shadow-card); margin-bottom: var(--spacing-md); }
 .endpoint-head { display: flex; align-items: center; gap: 10px; margin-bottom: var(--spacing-sm); }
-.endpoint-path { font-size: 15px; font-weight: 600; color: var(--ink); }
-.method { display: inline-block; padding: 2px 10px; border-radius: var(--rounded-full); font-size: 11px; font-weight: 700; letter-spacing: 0.4px; color: #fff; flex-shrink: 0; }
+.endpoint-path { font-size: var(--fs-body-sm); font-weight: var(--fw-semibold); color: var(--ink); }
+.method { display: inline-block; padding: 2px 10px; border-radius: var(--rounded-full); font-size: var(--fs-micro); font-weight: var(--fw-semibold); letter-spacing: 0.4px; color: #fff; flex-shrink: 0; }
 .method-get { background: #00684A; }
 .method-post { background: #2563EB; }
 .method-put { background: #B07600; }
 .method-delete { background: #DB3030; }
-.api-card p { font-size: 13px; color: var(--slate); margin: 0 0 var(--spacing-sm); }
+.api-card p { font-size: var(--fs-body-sm); color: var(--slate); margin: 0 0 var(--spacing-sm); }
 .api-card p a { color: var(--brand-green-dark); }
 .params-table { width: 100%; border-collapse: collapse; margin-bottom: var(--spacing-sm); }
-.params-table th { text-align: left; padding: 6px 10px; font-size: 11px; text-transform: uppercase; letter-spacing: 0.4px; color: var(--steel); font-weight: 600; background: var(--surface); border-bottom: 1px solid var(--hairline); }
-.params-table td { padding: 6px 10px; border-bottom: 1px solid var(--hairline-soft); font-size: 12.5px; color: var(--ink); vertical-align: top; }
-.params-table td code, .params-table th code { font-size: 12px; }
-.code-block { position: relative; background: var(--canvas-dark); color: var(--brand-green); padding: var(--spacing-md) var(--spacing-lg); border-radius: var(--rounded-md); font-size: 12.5px; line-height: 1.6; overflow-x: auto; white-space: pre; margin-top: var(--spacing-sm); }
+.params-table th { text-align: left; padding: 6px 10px; font-size: var(--fs-micro); text-transform: capitalize; letter-spacing: 0.4px; color: var(--steel); font-weight: var(--fw-semibold); background: var(--surface); border-bottom: 1px solid var(--hairline); }
+.params-table td { padding: 6px 10px; border-bottom: 1px solid var(--hairline-soft); font-size: var(--fs-code); color: var(--ink); vertical-align: top; }
+.params-table td code, .params-table th code { font-size: var(--fs-caption); }
+.code-block { position: relative; background: var(--canvas-dark); color: var(--brand-green); padding: var(--spacing-md) var(--spacing-lg); border-radius: var(--rounded-md); font-size: var(--fs-code); line-height: 1.6; overflow-x: auto; white-space: pre; margin-top: var(--spacing-sm); }
 .btn-copy-code { position: absolute; top: 8px; right: 8px; background: rgba(255,255,255,0.1); border: none; cursor: pointer; padding: 6px; border-radius: var(--rounded-sm); display: inline-flex; align-items: center; transition: background 150ms; z-index: 1; }
 .btn-copy-code:hover { background: rgba(255,255,255,0.2); }
 .resp { margin-top: var(--spacing-sm); }
-.resp summary { cursor: pointer; font-size: 12.5px; font-weight: 600; color: var(--brand-green-dark); }
-.resp pre { background: var(--surface-soft); border: 1px solid var(--hairline); color: var(--ink); padding: var(--spacing-sm) var(--spacing-md); border-radius: var(--rounded-sm); font-size: 12px; line-height: 1.5; overflow-x: auto; white-space: pre; margin-top: 6px; }
+.resp summary { cursor: pointer; font-size: var(--fs-code); font-weight: var(--fw-semibold); color: var(--brand-green-dark); }
+.resp pre { background: var(--surface-soft); border: 1px solid var(--hairline); color: var(--ink); padding: var(--spacing-sm) var(--spacing-md); border-radius: var(--rounded-sm); font-size: var(--fs-caption); line-height: 1.5; overflow-x: auto; white-space: pre; margin-top: 6px; }
 </style>
 
 <script>

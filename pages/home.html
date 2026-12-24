@@ -10,12 +10,12 @@
 <div id="analyticsSection" style="display:none;margin-bottom:var(--spacing-lg)">
   <div style="display:flex;gap:var(--spacing-md);align-items:stretch;flex-wrap:wrap">
     <div class="settings-card" id="failCard" style="flex:1 1 0%;min-width:300px;padding:var(--spacing-lg)">
-      <div class="section-title" style="font-size:14px;margin-bottom:var(--spacing-md)">Failure Analysis</div>
+      <div class="section-title" style="font-size:var(--fs-body-sm);margin-bottom:var(--spacing-md)">Failure Analysis</div>
       <div id="failBars"></div>
       <div id="failEmpty" style="text-align:center;color:var(--steel);padding:var(--spacing-md)">No failures</div>
     </div>
     <div class="settings-card" id="ticketsCard" style="flex:1 1 0%;min-width:300px;padding:var(--spacing-lg)">
-      <div class="section-title" style="font-size:14px;margin-bottom:var(--spacing-md)">Support Tickets</div>
+      <div class="section-title" style="font-size:var(--fs-body-sm);margin-bottom:var(--spacing-md)">Support Tickets</div>
       <div style="display:flex;gap:var(--spacing-md);align-items:center;flex-wrap:wrap">
         <div id="ticketsDonut" style="flex-shrink:0"></div>
         <div id="ticketsLegend" style="flex:1;min-width:140px"></div>
@@ -28,14 +28,14 @@
   <div id="tplWrap" style="display:none;gap:var(--spacing-md);align-items:stretch;flex-wrap:wrap">
     <div class="settings-card" style="flex:1 1 0%;min-width:300px;padding:var(--spacing-lg)">
       <div style="text-align:center;color:var(--steel);padding:var(--spacing-md)" id="tplEmpty">No data</div>
-      <div class="section-title" style="font-size:14px;margin-bottom:var(--spacing-md)">Extractions by Template</div>
+      <div class="section-title" style="font-size:var(--fs-body-sm);margin-bottom:var(--spacing-md)">Extractions by Template</div>
       <div style="display:flex;gap:var(--spacing-md);align-items:center;flex-wrap:wrap">
         <div id="tplDonut" style="flex-shrink:0"></div>
         <div id="tplLegend" style="flex:1;min-width:160px"></div>
       </div>
     </div>
     <div class="settings-card" style="flex:2 1 0%;min-width:300px;padding:var(--spacing-lg)">
-      <div class="section-title" style="font-size:14px;margin-bottom:var(--spacing-md)">Cost per Template</div>
+      <div class="section-title" style="font-size:var(--fs-body-sm);margin-bottom:var(--spacing-md)">Cost per Template</div>
       <div id="costEmpty" style="text-align:center;color:var(--steel);padding:var(--spacing-md)">No data</div>
       <div id="costBars" style="display:none"></div>
     </div>
@@ -43,10 +43,10 @@
 </div>
 
 <style>
-.donut-row { display:flex; align-items:center; gap:8px; padding:5px 0; font-size:13px; }
+.donut-row { display:flex; align-items:center; gap:8px; padding:5px 0; font-size:var(--fs-body-sm); }
 .donut-swatch { width:12px; height:12px; border-radius:3px; flex-shrink:0; }
 .donut-name { flex:1; color:var(--ink); }
-.donut-val { color:var(--steel); font-weight:600; white-space:nowrap; }
+.donut-val { color:var(--steel); font-weight:var(--fw-semibold); white-space:nowrap; }
 .cost-bar { background: var(--brand-green-dark); }
 </style>
 

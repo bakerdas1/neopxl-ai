@@ -1,19 +1,19 @@
 <style>
 .task-detail-topbar { display: flex; align-items: center; gap: var(--spacing-md); margin-bottom: var(--spacing-lg); }
-.task-detail-topbar .back-link { display: inline-flex; align-items: center; gap: 6px; color: var(--slate); text-decoration: none; font-weight: 600; font-size: 13px; }
+.task-detail-topbar .back-link { display: inline-flex; align-items: center; gap: 6px; color: var(--slate); text-decoration: none; font-weight: var(--fw-semibold); font-size: var(--fs-body-sm); }
 .task-detail-topbar .back-link:hover { color: var(--ink); }
-.task-detail-topbar h1 { font-size: 20px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; flex: 1; }
+.task-detail-topbar h1 { font-size: var(--fs-h5); font-weight: var(--fw-semibold); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; flex: 1; }
 .task-detail-wrap { display: grid; grid-template-columns: minmax(0, 1fr) 460px; gap: var(--spacing-lg); height: calc(100vh - 150px); min-height: 480px; }
 .viewer-panel { background: var(--canvas); border: 1px solid var(--hairline); border-radius: var(--rounded-lg); box-shadow: var(--shadow-card); display: flex; flex-direction: column; overflow: hidden; min-width: 0; }
 .viewer-file-bar { display: flex; align-items: center; gap: 8px; padding: 8px var(--spacing-md); background: var(--surface); border-bottom: 1px solid var(--hairline-soft); flex: 0 0 auto; }
-.viewer-file-bar .file-bar-label { font-size: 11px; color: var(--steel); text-transform: uppercase; letter-spacing: 0.5px; font-weight: 600; }
-.viewer-file-bar select { padding: 5px 10px; border: 1px solid var(--hairline-strong); border-radius: var(--rounded-sm); font-family: var(--font-family); font-size: 12px; color: var(--ink); background: var(--canvas); max-width: 240px; }
+.viewer-file-bar .file-bar-label { font-size: var(--fs-micro); color: var(--steel); text-transform: capitalize; letter-spacing: 0.5px; font-weight: var(--fw-semibold); }
+.viewer-file-bar select { padding: 5px 10px; border: 1px solid var(--hairline-strong); border-radius: var(--rounded-sm); font-family: var(--font-family); font-size: var(--fs-caption); color: var(--ink); background: var(--canvas); max-width: 240px; }
 .viewer-panel-body { flex: 1; background: var(--canvas-dark); position: relative; min-height: 0; }
 .viewer-panel-body.has-bar { display: flex; flex-direction: column; }
 .viewer-panel-body embed, .viewer-panel-body iframe { width: 100%; height: 100%; border: none; display: block; }
 .viewer-panel-body.has-bar embed, .viewer-panel-body.has-bar iframe, .viewer-panel-body.has-bar img, .viewer-panel-body.has-bar pre { flex: 1; height: auto; min-height: 0; }
 .viewer-panel-body img { width: 100%; height: 100%; object-fit: contain; display: block; }
-.viewer-panel-body pre { margin: 0; height: 100%; overflow: auto; padding: var(--spacing-lg); color: var(--brand-green); background: var(--canvas-dark); font-size: 13px; line-height: 1.6; white-space: pre-wrap; word-break: break-word; }
+.viewer-panel-body pre { margin: 0; height: 100%; overflow: auto; padding: var(--spacing-lg); color: var(--brand-green); background: var(--canvas-dark); font-size: var(--fs-body-sm); line-height: 1.6; white-space: pre-wrap; word-break: break-word; }
 .viewer-placeholder { height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; color: var(--on-dark-muted); text-align: center; padding: var(--spacing-lg); }
 .viewer-placeholder svg { width: 44px; height: 44px; opacity: 0.5; }
 .detail-panel { background: var(--canvas); border: 1px solid var(--hairline); border-radius: var(--rounded-lg); box-shadow: var(--shadow-card); display: flex; flex-direction: column; overflow: hidden; min-width: 0; }
@@ -22,32 +22,32 @@
 .detail-panel .settings-tab-content.active { display: block; }
 .stats-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: var(--spacing-sm); margin-bottom: var(--spacing-md); }
 .stat-card { padding: var(--spacing-md); }
-.stat-card .stat-label { font-size: 11px; color: var(--steel); text-transform: uppercase; letter-spacing: 0.5px; font-weight: 600; margin-bottom: 4px; }
-.stat-card .stat-value { font-size: 22px; font-weight: 700; }
+.stat-card .stat-label { font-size: var(--fs-micro); color: var(--steel); text-transform: capitalize; letter-spacing: 0.5px; font-weight: var(--fw-semibold); margin-bottom: 4px; }
+.stat-card .stat-value { font-size: 22px; font-weight: var(--fw-semibold); }
 .stat-card-clickable { cursor: pointer; }
 .stat-card-clickable:hover { box-shadow: var(--shadow-card-hover); }
 .timing-donut-wrap { display: flex; align-items: center; gap: var(--spacing-lg); margin-top: var(--spacing-md); }
 .timing-legend { display: flex; flex-direction: column; gap: var(--spacing-sm); flex: 1; min-width: 0; }
-.timing-legend-row { display: flex; align-items: center; gap: 8px; font-size: 13px; }
+.timing-legend-row { display: flex; align-items: center; gap: 8px; font-size: var(--fs-body-sm); }
 .timing-legend-dot { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; }
 .timing-legend-name { flex: 1; color: var(--slate); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.timing-legend-val { font-weight: 600; white-space: nowrap; }
+.timing-legend-val { font-weight: var(--fw-semibold); white-space: nowrap; }
 .detail-meta { display: flex; flex-direction: column; gap: 0; }
-.detail-meta-row { display: flex; justify-content: space-between; gap: var(--spacing-md); padding: 8px 0; border-bottom: 1px solid var(--hairline-soft); font-size: 13px; }
+.detail-meta-row { display: flex; justify-content: space-between; gap: var(--spacing-md); padding: 8px 0; border-bottom: 1px solid var(--hairline-soft); font-size: var(--fs-body-sm); }
 .detail-meta-row:last-child { border-bottom: none; }
-.detail-meta-row .meta-label { color: var(--slate); font-weight: 500; flex-shrink: 0; }
-.detail-meta-row .meta-value { color: var(--ink); font-weight: 600; text-align: right; word-break: break-word; }
+.detail-meta-row .meta-label { color: var(--slate); font-weight: var(--fw-medium); flex-shrink: 0; }
+.detail-meta-row .meta-value { color: var(--ink); font-weight: var(--fw-semibold); text-align: right; word-break: break-word; }
 .detail-meta-row .meta-value.job-id-value { display: inline-flex; align-items: center; justify-content: flex-end; gap: 6px; }
 .detail-meta-row .meta-value.job-id-value .copy-id-btn { flex-shrink: 0; }
 .code-block { position: relative; }
-.code-block pre { background: var(--canvas-dark); color: var(--brand-green); padding: var(--spacing-md); border-radius: var(--rounded-md); font-size: 12px; line-height: 1.5; overflow: auto; white-space: pre-wrap; word-break: break-word; max-height: 100%; }
+.code-block pre { background: var(--canvas-dark); color: var(--brand-green); padding: var(--spacing-md); border-radius: var(--rounded-md); font-size: var(--fs-caption); line-height: 1.5; overflow: auto; white-space: pre-wrap; word-break: break-word; max-height: 100%; }
 .json-tree { white-space: normal; word-break: normal; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
 .json-tree .json-line { display: flex; align-items: baseline; flex-wrap: wrap; padding: 1px 0; }
 .json-tree .json-line-container { cursor: pointer; user-select: none; }
 .json-tree .json-line-container:hover { background: rgba(255,255,255,0.04); border-radius: var(--rounded-sm); }
 .json-tree .json-toggle { color: var(--steel); width: 16px; flex-shrink: 0; display: inline-block; text-align: center; cursor: pointer; }
 .json-tree .json-key { color: #8FD3C7; }
-.json-tree .json-badge { color: #5eead4; opacity: .85; margin-left: 4px; font-size: 11px; }
+.json-tree .json-badge { color: #5eead4; opacity: .85; margin-left: 4px; font-size: var(--fs-micro); }
 .json-tree .json-children { padding-left: 20px; border-left: 1px solid rgba(255,255,255,0.07); margin-left: 7px; }
 .json-tree .json-node.collapsed > .json-children { display: none; }
 .json-tree .json-val-string { color: #a5d6a7; }
@@ -169,7 +169,7 @@
   <div class="modal" style="max-width:480px">
     <button class="modal-close" onclick="closeShareModal()">×</button>
     <h3>Share task</h3>
-    <p style="font-size:13px;color:var(--steel);margin-top:var(--spacing-sm)">Select users in your company to share this task with. They can view it, but cannot re-run or delete it.</p>
+    <p style="font-size:var(--fs-body-sm);color:var(--steel);margin-top:var(--spacing-sm)">Select users in your company to share this task with. They can view it, but cannot re-run or delete it.</p>
     <div id="shareUserList" style="margin-top:var(--spacing-md);max-height:320px;overflow:auto"></div>
     <div style="display:flex;gap:8px;margin-top:var(--spacing-md)">
       <button class="btn btn-primary" id="confirmShareBtn" onclick="submitShare()">Share</button>
@@ -185,15 +185,15 @@
     <div class="form-group" style="margin-top:var(--spacing-md)">
       <label>Extracted All Line Items?</label>
       <div style="display:flex;gap:18px;margin-top:4px">
-        <label style="display:flex;align-items:center;gap:6px;font-size:13px;cursor:pointer"><input type="radio" name="reportExtractedAll" value="yes" style="width:auto;margin:0"> Yes</label>
-        <label style="display:flex;align-items:center;gap:6px;font-size:13px;cursor:pointer"><input type="radio" name="reportExtractedAll" value="no" checked style="width:auto;margin:0"> No</label>
+        <label style="display:flex;align-items:center;gap:6px;font-size:var(--fs-body-sm);cursor:pointer"><input type="radio" name="reportExtractedAll" value="yes" style="width:auto;margin:0"> Yes</label>
+        <label style="display:flex;align-items:center;gap:6px;font-size:var(--fs-body-sm);cursor:pointer"><input type="radio" name="reportExtractedAll" value="no" checked style="width:auto;margin:0"> No</label>
       </div>
     </div>
     <div class="form-group">
       <label>Line items and invoice details are Accurate?</label>
       <div style="display:flex;gap:18px;margin-top:4px">
-        <label style="display:flex;align-items:center;gap:6px;font-size:13px;cursor:pointer"><input type="radio" name="reportAccurate" value="yes" style="width:auto;margin:0"> Yes</label>
-        <label style="display:flex;align-items:center;gap:6px;font-size:13px;cursor:pointer"><input type="radio" name="reportAccurate" value="no" checked style="width:auto;margin:0"> No</label>
+        <label style="display:flex;align-items:center;gap:6px;font-size:var(--fs-body-sm);cursor:pointer"><input type="radio" name="reportAccurate" value="yes" style="width:auto;margin:0"> Yes</label>
+        <label style="display:flex;align-items:center;gap:6px;font-size:var(--fs-body-sm);cursor:pointer"><input type="radio" name="reportAccurate" value="no" checked style="width:auto;margin:0"> No</label>
       </div>
     </div>
     <div class="form-group">
@@ -612,10 +612,10 @@ function userFullName(u) {
 function userChip(u) {
   return '<div style="display:flex;align-items:center;justify-content:flex-end;gap:8px;text-align:right;min-width:0">' +
     '<div style="min-width:0">' +
-    '<div style="font-weight:600;font-size:13px;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">' + esc(userFullName(u)) + '</div>' +
-    '<div style="font-size:11px;color:var(--steel);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">' + esc(u.userEmail) + '</div>' +
+    '<div style="font-weight:var(--fw-semibold);font-size:var(--fs-body-sm);color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">' + esc(userFullName(u)) + '</div>' +
+    '<div style="font-size:var(--fs-micro);color:var(--steel);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">' + esc(u.userEmail) + '</div>' +
     '</div>' +
-    '<div style="width:30px;height:30px;border-radius:50%;background:rgba(0,104,74,.1);color:var(--brand-green-dark);display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;flex-shrink:0">' + esc(userInitials(u)) + '</div>' +
+    '<div style="width:30px;height:30px;border-radius:50%;background:rgba(0,104,74,.1);color:var(--brand-green-dark);display:flex;align-items:center;justify-content:center;font-size:var(--fs-micro);font-weight:var(--fw-semibold);flex-shrink:0">' + esc(userInitials(u)) + '</div>' +
     '</div>';
 }
 
@@ -706,13 +706,13 @@ function openRerunModal() {
   if (Array.isArray(schema)) schemaInfo = 'Schema: <b>' + schema.length + ' field' + (schema.length === 1 ? '' : 's') + '</b><br>';
   document.getElementById('rerunModalBody').innerHTML =
     '<p style="margin-bottom:var(--spacing-md)">This will rebuild the task result by re-processing the document with the same details:</p>' +
-    '<div style="font-size:13px;line-height:1.7">' +
+    '<div style="font-size:var(--fs-body-sm);line-height:1.7">' +
     'File: <b>' + esc(files || taskJob.fileName) + '</b><br>' +
     tpl + '<br>' +
     schemaInfo +
     (taskJob.filter ? 'Filter: <b>applied</b><br>' : '') +
     '</div>' +
-    '<div style="margin-top:var(--spacing-md);padding:var(--spacing-md);background:var(--surface);border-radius:var(--rounded-md);font-size:13px;color:var(--slate)">' +
+    '<div style="margin-top:var(--spacing-md);padding:var(--spacing-md);background:var(--surface);border-radius:var(--rounded-md);font-size:var(--fs-body-sm);color:var(--slate)">' +
     'A new task will be created that reuses the original file and the previous conversion (markdown), then runs the extraction again. This incurs model costs.' +
     '</div>';
   document.getElementById('rerunModalOverlay').style.display = 'flex';
@@ -739,7 +739,7 @@ let alreadyShared = [];
 
 async function openShareModal() {
   document.getElementById('shareModalOverlay').style.display = 'flex';
-  document.getElementById('shareUserList').innerHTML = '<div style="color:var(--steel);font-size:13px">Loading…</div>';
+  document.getElementById('shareUserList').innerHTML = '<div style="color:var(--steel);font-size:var(--fs-body-sm)">Loading…</div>';
   const [users, shares] = await Promise.all([
     apiFetch('/api/users/shareable').then(r => r.ok ? r.json() : []).catch(() => []),
     apiFetch('/api/tasks/' + taskId + '/shares').then(r => r.ok ? r.json() : { shared: [] }).catch(() => ({ shared: [] })),
@@ -752,17 +752,17 @@ async function openShareModal() {
 function renderShareUsers() {
   const list = document.getElementById('shareUserList');
   if (!shareUsers.length) {
-    list.innerHTML = '<div style="color:var(--steel);font-size:13px;padding:var(--spacing-md)">No other users in your company to share with.</div>';
+    list.innerHTML = '<div style="color:var(--steel);font-size:var(--fs-body-sm);padding:var(--spacing-md)">No other users in your company to share with.</div>';
     return;
   }
   list.innerHTML = shareUsers.map(u => {
     const name = [u.first_name, u.last_name].filter(Boolean).join(' ') || u.email;
     const isShared = alreadyShared.includes(u.id);
-    return '<label style="display:flex;align-items:center;gap:10px;padding:8px 4px;font-size:13px;cursor:' + (isShared ? 'default' : 'pointer') + ';border-bottom:1px solid var(--hairline-soft)">' +
+    return '<label style="display:flex;align-items:center;gap:10px;padding:8px 4px;font-size:var(--fs-body-sm);cursor:' + (isShared ? 'default' : 'pointer') + ';border-bottom:1px solid var(--hairline-soft)">' +
       '<input type="checkbox" value="' + esc(u.id) + '" ' + (isShared ? 'checked disabled' : '') + ' style="width:auto;margin:0">' +
       '<span style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">' + esc(name) + '</span>' +
-      '<span style="font-size:11px;color:var(--steel)">' + esc(u.email || '') + '</span>' +
-      (isShared ? '<span style="font-size:11px;color:var(--brand-green-dark);font-weight:600">shared</span>' : '') +
+      '<span style="font-size:var(--fs-micro);color:var(--steel)">' + esc(u.email || '') + '</span>' +
+      (isShared ? '<span style="font-size:var(--fs-micro);color:var(--brand-green-dark);font-weight:var(--fw-semibold)">shared</span>' : '') +
       '</label>';
   }).join('');
 }

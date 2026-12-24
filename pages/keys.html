@@ -13,8 +13,8 @@
     <button type="submit" class="btn btn-primary">Generate Key</button>
   </form>
   <div id="newKeyDisplay" style="display:none;margin-top:var(--spacing-lg);padding:var(--spacing-md);background:var(--surface-feature);border-radius:var(--rounded-md);border:1px solid var(--brand-green)">
-    <p style="font-size:13px;font-weight:600;color:var(--brand-green-dark);margin-bottom:6px">Your new API key — copy it now, you won't see it again:</p>
-    <div style="font-family:monospace;font-size:14px;word-break:break-all;background:var(--canvas);padding:var(--spacing-sm);border-radius:var(--rounded-sm)" id="newKeyValue"></div>
+    <p style="font-size:var(--fs-body-sm);font-weight:var(--fw-semibold);color:var(--brand-green-dark);margin-bottom:6px">Your new API key — copy it now, you won't see it again:</p>
+    <div style="font-family:var(--font-family-code);font-size:var(--fs-body-sm);word-break:break-all;background:var(--canvas);padding:var(--spacing-sm);border-radius:var(--rounded-sm)" id="newKeyValue"></div>
   </div>
 </div></div>
 
@@ -29,8 +29,8 @@ async function loadKeys() {
     <div class="task-card" style="padding:var(--spacing-md) var(--spacing-lg)">
       <div style="flex:1;min-width:0">
         <strong>${esc(k.name)}</strong>
-        <div style="font-family:monospace;font-size:12px;color:var(--steel);margin-top:4px">${esc(k.key.slice(0,8))}...${esc(k.key.slice(-4))}</div>
-        <div style="font-size:11px;color:var(--stone);margin-top:2px">Created ${k.created_at?new Date(Number(k.created_at)).toLocaleDateString():'—'}${k.last_used?' · Last used '+new Date(Number(k.last_used)).toLocaleDateString():''}</div>
+        <div style="font-family:var(--font-family-code);font-size:var(--fs-caption);color:var(--steel);margin-top:4px">${esc(k.key.slice(0,8))}...${esc(k.key.slice(-4))}</div>
+        <div style="font-size:var(--fs-micro);color:var(--stone);margin-top:2px">Created ${k.created_at?new Date(Number(k.created_at)).toLocaleDateString():'—'}${k.last_used?' · Last used '+new Date(Number(k.last_used)).toLocaleDateString():''}</div>
       </div>
       <button class="btn btn-danger btn-sm" onclick="revokeKey('${esc(k.id)}')">Revoke</button>
     </div>`).join('');

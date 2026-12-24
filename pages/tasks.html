@@ -1,30 +1,30 @@
-<style>.tab-count{display:inline-block;background:rgba(0,104,74,.1);color:var(--brand-green-dark);border-radius:999px;padding:1px 8px;font-size:11px;font-weight:700;margin-left:4px}
-#pageRange{width:100%;padding:10px 14px;border:1px solid var(--hairline-strong);border-radius:var(--rounded-md);font-family:var(--font-family);font-size:13px;color:var(--ink);background:var(--canvas)}
-.tasks-loader{display:flex;align-items:center;justify-content:center;gap:8px;padding:var(--spacing-lg);color:var(--steel);font-size:13px}
-.tasks-end{display:flex;align-items:center;justify-content:center;padding:var(--spacing-lg);color:var(--steel);font-size:13px;font-style:italic}
+<style>.tab-count{display:inline-block;background:rgba(0,104,74,.1);color:var(--brand-green-dark);border-radius:999px;padding:1px 8px;font-size:var(--fs-micro);font-weight:var(--fw-semibold);margin-left:4px}
+#pageRange{width:100%;padding:10px 14px;border:1px solid var(--hairline-strong);border-radius:var(--rounded-md);font-family:var(--font-family);font-size:var(--fs-body-sm);color:var(--ink);background:var(--canvas)}
+.tasks-loader{display:flex;align-items:center;justify-content:center;gap:8px;padding:var(--spacing-lg);color:var(--steel);font-size:var(--fs-body-sm)}
+.tasks-end{display:flex;align-items:center;justify-content:center;padding:var(--spacing-lg);color:var(--steel);font-size:var(--fs-body-sm);font-style:italic}
 #tasksTabs{width:100%;justify-content:space-between;align-items:center;margin-bottom:var(--spacing-md)}
 .tasks-tabs-left{display:flex;gap:4px}
 .tasks-tools{display:flex;align-items:center;gap:8px}
 .task-search{position:relative}
 .task-search svg{position:absolute;left:11px;top:50%;transform:translateY(-50%);width:15px;height:15px;color:var(--slate);pointer-events:none}
-.task-search input{padding:7px 12px 7px 34px;border:1px solid var(--hairline-strong);border-radius:var(--rounded-full);font-family:var(--font-family);font-size:13px;color:var(--ink);background:var(--canvas);width:210px}
+.task-search input{padding:7px 12px 7px 34px;border:1px solid var(--hairline-strong);border-radius:var(--rounded-full);font-family:var(--font-family);font-size:var(--fs-body-sm);color:var(--ink);background:var(--canvas);width:210px}
 .task-search input:focus{outline:none;border-color:var(--brand-green-dark);box-shadow:0 0 0 3px var(--focus-ring)}
-.task-status-select{padding:7px 12px;border:1px solid var(--hairline-strong);border-radius:var(--rounded-full);font-family:var(--font-family);font-size:13px;color:var(--ink);background:var(--canvas);cursor:pointer}
+.task-status-select{padding:7px 12px;border:1px solid var(--hairline-strong);border-radius:var(--rounded-full);font-family:var(--font-family);font-size:var(--fs-body-sm);color:var(--ink);background:var(--canvas);cursor:pointer}
 .task-status-select:focus{outline:none;border-color:var(--brand-green-dark)}
 .ts-filter{position:relative}
-.ts-filter-btn{display:inline-flex;align-items:center;gap:6px;padding:7px 14px;border:1px solid var(--hairline-strong);background:var(--canvas);border-radius:var(--rounded-full);font-family:var(--font-family);font-size:13px;color:var(--ink);cursor:pointer}
+.ts-filter-btn{display:inline-flex;align-items:center;gap:6px;padding:7px 14px;border:1px solid var(--hairline-strong);background:var(--canvas);border-radius:var(--rounded-full);font-family:var(--font-family);font-size:var(--fs-body-sm);color:var(--ink);cursor:pointer}
 .ts-filter-btn:hover{background:var(--surface)}
-.ts-filter-count{background:var(--brand-green-dark);color:var(--canvas);border-radius:999px;font-size:11px;font-weight:700;padding:0 6px}
+.ts-filter-count{background:var(--brand-green-dark);color:var(--canvas);border-radius:999px;font-size:var(--fs-micro);font-weight:var(--fw-semibold);padding:0 6px}
 .ts-dropdown{position:absolute;right:0;top:calc(100% + 6px);min-width:230px;background:var(--surface);border:1px solid var(--hairline-strong);border-radius:var(--rounded-md);box-shadow:var(--shadow-card);z-index:50;display:none;padding:8px}
 .ts-dropdown.open{display:block}
-.ts-dropdown-search input{width:100%;padding:6px 10px;border:1px solid var(--hairline-strong);border-radius:var(--rounded-sm);font-size:12px;font-family:var(--font-family);background:var(--canvas);color:var(--ink);box-sizing:border-box}
+.ts-dropdown-search input{width:100%;padding:6px 10px;border:1px solid var(--hairline-strong);border-radius:var(--rounded-sm);font-size:var(--fs-caption);font-family:var(--font-family);background:var(--canvas);color:var(--ink);box-sizing:border-box}
 .ts-dropdown-search input:focus{outline:none;border-color:var(--brand-green-dark)}
 .ts-dropdown-list{max-height:230px;overflow:auto;margin-top:6px}
-.ts-opt{display:flex;align-items:center;gap:8px;padding:6px 8px;border-radius:var(--rounded-sm);cursor:pointer;font-size:13px;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ts-opt{display:flex;align-items:center;gap:8px;padding:6px 8px;border-radius:var(--rounded-sm);cursor:pointer;font-size:var(--fs-body-sm);color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .ts-opt:hover{background:var(--canvas)}
 .ts-opt input{width:auto;margin:0}
-.ts-opt.active{background:rgba(0,104,74,.08);color:var(--brand-green-dark);font-weight:600}
-.ts-date-input{padding:6px 8px;border:1px solid var(--hairline-strong);border-radius:var(--rounded-sm);font-family:var(--font-family);font-size:12px;background:var(--canvas);color:var(--ink);box-sizing:border-box;flex:1;min-width:0}
+.ts-opt.active{background:rgba(0,104,74,.08);color:var(--brand-green-dark);font-weight:var(--fw-semibold)}
+.ts-date-input{padding:6px 8px;border:1px solid var(--hairline-strong);border-radius:var(--rounded-sm);font-family:var(--font-family);font-size:var(--fs-caption);background:var(--canvas);color:var(--ink);box-sizing:border-box;flex:1;min-width:0}
 .ts-date-input:focus{outline:none;border-color:var(--brand-green-dark)}</style>
 <div class="topbar">
   <h1>Tasks</h1>
@@ -56,10 +56,10 @@
       <div class="ts-dropdown" id="tsDateDropdown" style="min-width:250px">
         <div id="tsDatePresets"></div>
         <div style="border-top:1px solid var(--hairline-soft);margin-top:6px;padding-top:8px">
-          <div style="font-size:11px;color:var(--steel);margin-bottom:6px">Custom range</div>
+          <div style="font-size:var(--fs-micro);color:var(--steel);margin-bottom:6px">Custom range</div>
           <div style="display:flex;gap:6px;align-items:center">
             <input type="date" id="tsDateFrom" class="ts-date-input">
-            <span style="color:var(--steel);font-size:12px">→</span>
+            <span style="color:var(--steel);font-size:var(--fs-caption)">→</span>
             <input type="date" id="tsDateTo" class="ts-date-input">
           </div>
           <button class="btn btn-primary btn-sm" style="width:100%;margin-top:8px" onclick="applyCustomDate()">Apply</button>
@@ -95,7 +95,7 @@
       <div class="form-group">
         <label>Template</label>
         <select id="templateSelect" onchange="onTemplateChange()"><option value="">None (raw markdown)</option></select>
-        <a href="javascript:void(0)" id="addTplLink" onclick="openTplModal()" style="display:block;margin-top:6px;font-size:12px;color:var(--brand-green-dark);text-decoration:none">+ Add new template</a>
+        <a href="javascript:void(0)" id="addTplLink" onclick="openTplModal()" style="display:block;margin-top:6px;font-size:var(--fs-caption);color:var(--brand-green-dark);text-decoration:none">+ Add new template</a>
       </div>
       <div class="form-group">
         <label>Pages</label>
@@ -113,7 +113,7 @@
         <button type="submit" class="btn btn-primary" id="extractBtn">Extract</button>
       </div>
       <div id="extractStatus" style="margin-top:var(--spacing-md);display:none"></div>
-      <pre id="extractResult" style="display:none;margin-top:var(--spacing-md);background:var(--canvas-dark);color:var(--on-dark);padding:var(--spacing-md);border-radius:var(--rounded-md);font-size:12px;max-height:400px;overflow:auto"></pre>
+      <pre id="extractResult" style="display:none;margin-top:var(--spacing-md);background:var(--canvas-dark);color:var(--on-dark);padding:var(--spacing-md);border-radius:var(--rounded-md);font-size:var(--fs-caption);max-height:400px;overflow:auto"></pre>
     </form>
   </div>
 </div>
@@ -150,7 +150,7 @@
           <option value="__other__">Other (custom)...</option>
         </select>
         <input type="text" id="newTplDateFormatCustom" placeholder="e.g. DD MMM YYYY" style="display:none;margin-top:6px">
-        <div style="font-size:11px;color:var(--steel);margin-top:6px">Note: this format will be applied to every date value in the schema (invoice dates, due dates, flight dates, etc.).</div>
+        <div style="font-size:var(--fs-micro);color:var(--steel);margin-top:6px">Note: this format will be applied to every date value in the schema (invoice dates, due dates, flight dates, etc.).</div>
       </div>
       <div class="form-group"><label><input type="checkbox" id="newTplVerify" style="width:auto;display:inline-block;margin-right:6px">Verify coverage (check record counts, catch missed rows)</label></div>
       <button type="submit" class="btn btn-primary" id="tplSaveBtn">Save Template</button>
@@ -235,7 +235,7 @@ function updateDateBadge() {
 function renderDatePresets() {
   document.getElementById('tsDatePresets').innerHTML = DATE_PRESETS.map(p => {
     const active = !dateCustom && datePreset === p.key;
-    return '<button type="button" class="ts-opt' + (active ? ' active' : '') + '" style="width:100%;text-align:left;border:none;background:none;font-family:var(--font-family);font-size:13px;cursor:pointer" onclick="selectDatePreset(\'' + p.key + '\')">' + p.label + '</button>';
+    return '<button type="button" class="ts-opt' + (active ? ' active' : '') + '" style="width:100%;text-align:left;border:none;background:none;font-family:var(--font-family);font-size:var(--fs-body-sm);cursor:pointer" onclick="selectDatePreset(\'' + p.key + '\')">' + p.label + '</button>';
   }).join('');
 }
 
@@ -435,10 +435,10 @@ function getTemplateOptions() {
 function renderTplOptions() {
   const list = document.getElementById('tsTplOptions');
   const opts = getTemplateOptions().filter(o => !tplSearchQuery || o.label.toLowerCase().includes(tplSearchQuery));
-  if (!opts.length) { list.innerHTML = '<div style="padding:8px;color:var(--steel);font-size:12px">No templates</div>'; return; }
+  if (!opts.length) { list.innerHTML = '<div style="padding:8px;color:var(--steel);font-size:var(--fs-caption)">No templates</div>'; return; }
   list.innerHTML = opts.map(o => {
     const checked = selectedTemplates.has(o.value) ? 'checked' : '';
-    const groupHtml = o.group ? `<div style="font-size:11px;color:var(--steel);line-height:1.2">${esc(o.group)}</div>` : '';
+    const groupHtml = o.group ? `<div style="font-size:var(--fs-micro);color:var(--steel);line-height:1.2">${esc(o.group)}</div>` : '';
     return '<label class="ts-opt"><input type="checkbox" value="' + esc(o.value) + '" ' + checked + ' onchange="onTplToggle(this)"><span style="min-width:0;overflow:hidden;text-overflow:ellipsis">' + esc(o.label) + groupHtml + '</span></label>';
   }).join('');
 }
@@ -596,7 +596,7 @@ function renderTaskCards(jobs) {
           <svg fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" style="width:13px;height:13px;flex-shrink:0"><path stroke-linecap="round" stroke-linejoin="round" d="M15.75 6a3.75 3.75 0 1 1-7.5 0 3.75 3.75 0 0 1 7.5 0ZM4.501 20.118a7.5 7.5 0 0 1 14.998 0A17.933 17.933 0 0 1 12 21.75c-2.676 0-5.216-.584-7.499-1.632Z"/></svg>
           ${esc(j.userName||'—')}
         </div>
-        ${j.sharedBy ? `<div style="font-size:11px;color:var(--steel);margin-top:2px">Shared by ${esc(j.sharedBy)}${j.sharedAt ? ' · ' + fmtSharedAt(j.sharedAt) : ''}</div>` : ''}
+        ${j.sharedBy ? `<div style="font-size:var(--fs-micro);color:var(--steel);margin-top:2px">Shared by ${esc(j.sharedBy)}${j.sharedAt ? ' · ' + fmtSharedAt(j.sharedAt) : ''}</div>` : ''}
       </div>
       <div class="task-card-meta">
         <div class="task-card-meta-item">Pages<br><strong>${esc(j.pages||'—')}</strong></div>
