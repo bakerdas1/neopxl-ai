@@ -980,12 +980,16 @@ function applyFilter(data, filterConfig) {
     const fields = ['description', 'charges_type', 'charge_type', 'charge_subject', 'subject', 'service', 'services', 'title'];
     return fields.map(f => norm(item[f])).filter(Boolean).join(' ');
   };
-  const hit = (text, w) => {
+  // keepIf is a whitelist: require the FULL normalized phrase to match, so a
+  // generic word like "charge" can't smuggle in "PRM charge" / "Security
+  // charge" rows when the whitelist only intends "Take-off charge".
+  const hitStrict = (text, w) => text.includes(norm(w));
+
+  // dropIf is a blacklist: the loose single-word fallback stays, so variations
+  // like "Handling Company's platform" still match "handling charges".
+  const hitLoose = (text, w) => {
     const nw = norm(w);
     if (text.includes(nw)) return true;
-    // Multi-word keywords (e.g. "handling charges", "passenger handling") are
-    // matched on any individual word too, so they also catch variations like
-    // "Handling Company's platform" or "Passenger Service Charge".
     return nw.split(/\s+/).filter(Boolean).some(word => word.length >= 3 && text.includes(word));
   };
   const dropWords = wordList(dropIf);
@@ -1004,9 +1008,9 @@ function applyFilter(data, filterConfig) {
         // Only items that do NOT match keepIf are then subject to the drop list,
         // which exists to discard noise on top of "not in keepIf".
         if (keepWords && keepWords.length) {
-          return keepWords.some(w => hit(t, w));
+          return keepWords.some(w => hitStrict(t, w));
         }
-        if (dropWords && dropWords.some(w => hit(t, w))) return false;
+        if (dropWords && dropWords.some(w => hitLoose(t, w))) return false;
         return true;
       });
       result[key] = rows;
