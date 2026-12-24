@@ -1,0 +1,706 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Neopxl AI — Train once. Extract forever.</title>
+<meta name="description" content="Neopxl AI turns any PDF, DOCX, or image into structured JSON. Train a template once — it adapts to every vendor's invoice layout, naming, and format. No more fragile mappings that break when a layout changes.">
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap');
+:root {
+  --brand-green: #00ED64;
+  --brand-green-dark: #00684A;
+  --brand-green-mid: #00C2A8;
+  --brand-green-soft: #E3FCF7;
+  --brand-teal-deep: #001E2B;
+  --brand-teal: #003D4A;
+  --brand-teal-mid: #0A4D5C;
+  --accent-purple: #7C3AED;
+  --accent-orange: #F97316;
+  --accent-blue: #2563EB;
+  --canvas: #FFFFFF;
+  --canvas-dark: #0A1A22;
+  --surface: #F8F9FA;
+  --surface-soft: #EEF0F1;
+  --surface-feature: #E3FCF7;
+  --hairline: #E0E4E8;
+  --hairline-soft: #EBEEF1;
+  --hairline-strong: #C5CAD0;
+  --hairline-dark: rgba(255,255,255,0.07);
+  --ink: #001E2B;
+  --charcoal: #1C2D38;
+  --slate: #5D6C75;
+  --steel: #889397;
+  --stone: #A2AAAE;
+  --muted: #C1C7CC;
+  --on-dark: #FFFFFF;
+  --on-dark-muted: rgba(255,255,255,0.55);
+  --on-primary: #001E2B;
+  --r-xs: 4px; --r-sm: 6px; --r-md: 8px; --r-lg: 12px; --r-xl: 16px; --r-xxl: 24px; --r-full: 9999px;
+  --sp-3: 3px; --sp-5: 5px; --sp-8: 8px; --sp-12: 12px; --sp-16: 16px; --sp-20: 20px; --sp-24: 24px; --sp-32: 32px; --sp-48: 48px; --sp-64: 64px; --sp-96: 96px;
+  --fs-hero: clamp(36px, 6vw, 72px);
+  --fs-display: clamp(28px, 4.5vw, 56px);
+  --fs-h2: clamp(22px, 2.8vw, 36px);
+  --fs-h3: clamp(18px, 2vw, 28px);
+  --fs-h4: 22px;
+  --fs-h5: 18px;
+  --fs-subtitle: clamp(16px, 1.5vw, 20px);
+  --fs-body: 16px;
+  --fs-body-sm: 14px;
+  --fs-caption: 13px;
+  --fs-micro: 11px;
+  --fs-btn: 14px;
+  --fs-code: 13px;
+  --fw-reg: 400; --fw-med: 500; --fw-semi: 600; --fw-bold: 700;
+  --lh-tight: 1.08; --lh-snug: 1.2; --lh-normal: 1.35; --lh-body: 1.6;
+  --shadow-1: 0 1px 2px rgba(0,30,43,0.04);
+  --shadow-2: 0 4px 16px rgba(0,30,43,0.08);
+  --shadow-3: 0 12px 32px -4px rgba(0,30,43,0.14);
+  --shadow-4: 0 24px 64px -8px rgba(0,30,43,0.20);
+  --font: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --font-code: 'JetBrains Mono', 'SF Mono', Menlo, Consolas, monospace;
+  --ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  color-scheme: light;
+}
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html { scroll-behavior: smooth; }
+body { font-family: var(--font); background: var(--canvas); color: var(--ink); font-size: var(--fs-body); line-height: var(--lh-body); -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; overflow-x: hidden; }
+section { position: relative; }
+.wrap { max-width: 1200px; margin: 0 auto; padding: 0 32px; }
+@media (max-width: 768px) { .wrap { padding: 0 20px; } }
+
+/* ============ NAV ============ */
+.nav { position: sticky; top: 0; z-index: 100; background: rgba(0,30,43,0.85); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); border-bottom: 1px solid var(--hairline-dark); }
+.nav-inner { display: flex; align-items: center; justify-content: space-between; height: 64px; }
+.nav-logo { display: flex; align-items: center; gap: 10px; color: var(--brand-green); font-size: var(--fs-h5); font-weight: var(--fw-med); text-decoration: none; }
+.nav-logo span { color: var(--on-dark); }
+.nav-links { display: flex; align-items: center; gap: var(--sp-24); }
+.nav-links a { color: var(--on-dark-muted); text-decoration: none; font-size: var(--fs-body-sm); font-weight: var(--fw-med); transition: color 200ms var(--ease); }
+.nav-links a:hover { color: var(--on-dark); }
+.nav-cta { display: inline-flex; align-items: center; gap: 6px; background: var(--brand-green); color: var(--on-primary); padding: 9px 20px; border-radius: var(--r-full); font-size: var(--fs-btn); font-weight: var(--fw-semi); text-decoration: none; transition: background 180ms var(--ease), transform 180ms var(--ease); }
+.nav-cta:hover { background: #00DA5A; transform: translateY(-1px); }
+@media (max-width: 900px) { .nav-links a:not(.nav-cta) { display: none; } }
+
+/* ============ BUTTONS ============ */
+.btn-primary { display: inline-flex; align-items: center; gap: 8px; background: var(--brand-green); color: var(--on-primary); padding: 12px 26px; border-radius: var(--r-full); font-size: var(--fs-btn); font-weight: var(--fw-semi); text-decoration: none; border: none; cursor: pointer; transition: background 180ms var(--ease), transform 180ms var(--ease), box-shadow 180ms var(--ease); box-shadow: 0 4px 16px rgba(0,237,100,0.25); }
+.btn-primary:hover { background: #00DA5A; transform: translateY(-2px); box-shadow: 0 8px 24px rgba(0,237,100,0.3); }
+.btn-secondary-dark { display: inline-flex; align-items: center; gap: 8px; background: transparent; color: var(--on-dark); border: 1px solid var(--hairline-dark); padding: 12px 26px; border-radius: var(--r-full); font-size: var(--fs-btn); font-weight: var(--fw-semi); text-decoration: none; transition: background 180ms var(--ease), border-color 180ms var(--ease); }
+.btn-secondary-dark:hover { background: rgba(255,255,255,0.05); border-color: rgba(255,255,255,0.2); }
+
+/* ============ HERO ============ */
+.hero { background: var(--brand-teal-deep); padding: var(--sp-96) 0 var(--sp-64); position: relative; overflow: hidden; }
+/* atmospheric gradient on hero */
+.hero::before { content: ''; position: absolute; top: -40%; right: -20%; width: 600px; height: 600px; background: radial-gradient(circle, rgba(0,237,100,0.06) 0%, transparent 70%); pointer-events: none; }
+.hero::after { content: ''; position: absolute; bottom: -30%; left: -15%; width: 500px; height: 500px; background: radial-gradient(circle, rgba(0,194,168,0.05) 0%, transparent 70%); pointer-events: none; }
+.hero-grid { display: grid; grid-template-columns: 1.05fr 1fr; gap: var(--sp-48); align-items: center; position: relative; z-index: 1; }
+@media (max-width: 1024px) { .hero-grid { grid-template-columns: 1fr; gap: var(--sp-32); } }
+.hero-eyebrow { display: inline-flex; align-items: center; gap: 8px; font-size: var(--fs-micro); font-weight: var(--fw-semi); letter-spacing: 1.2px; color: var(--brand-green); margin-bottom: var(--sp-16); text-transform: capitalize; }
+.hero-eyebrow::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: var(--brand-green); box-shadow: 0 0 12px var(--brand-green); }
+.hero h1 { color: var(--on-dark); font-size: var(--fs-hero); font-weight: var(--fw-med); line-height: var(--lh-tight); letter-spacing: -1.5px; margin-bottom: var(--sp-16); }
+.hero h1 .green { color: var(--brand-green); }
+.hero-sub { color: var(--on-dark-muted); font-size: var(--fs-subtitle); line-height: 1.5; margin-bottom: var(--sp-24); max-width: 500px; }
+.hero-cta-row { display: flex; gap: var(--sp-8); flex-wrap: wrap; margin-bottom: var(--sp-32); }
+.hero-stats { display: flex; gap: var(--sp-32); }
+.hero-stat strong { display: block; font-size: 28px; font-weight: var(--fw-med); color: var(--brand-green); letter-spacing: -0.5px; }
+.hero-stat span { font-size: var(--fs-micro); color: var(--on-dark-muted); letter-spacing: 0.5px; }
+
+/* ============ HERO VISUAL: document→JSON flow ============ */
+.hero-visual { position: relative; }
+.doc-stack { position: relative; height: 340px; }
+.doc-card { position: absolute; background: var(--canvas); border-radius: var(--r-lg); box-shadow: var(--shadow-3); overflow: hidden; transition: transform 600ms var(--ease), opacity 600ms var(--ease); }
+.doc-card.d1 { width: 240px; height: 300px; top: 20px; left: 0; transform: rotate(-6deg); z-index: 1; }
+.doc-card.d2 { width: 240px; height: 300px; top: 10px; left: 60px; transform: rotate(3deg); z-index: 2; opacity: 0.92; }
+.doc-card.d3 { width: 240px; height: 300px; top: 30px; left: 120px; transform: rotate(8deg); z-index: 3; opacity: 0.85; }
+.doc-card.active { transform: rotate(0deg) translateX(0); z-index: 5; opacity: 1; }
+.doc-header { padding: 10px 14px; border-bottom: 1px solid var(--hairline-soft); display: flex; align-items: center; gap: 8px; }
+.doc-header .dot { width: 7px; height: 7px; border-radius: 50%; }
+.doc-header .dot.r { background: #FF5F57; }
+.doc-header .dot.y { background: #FEBC2E; }
+.doc-header .dot.g { background: #28C840; }
+.doc-header .dot.gn { background: var(--brand-green); }
+.doc-header span { font-size: 9px; color: var(--steel); font-family: var(--font-code); margin-left: 4px; }
+.doc-body { padding: 14px; }
+.doc-body .line { height: 8px; border-radius: var(--r-sm); margin-bottom: 7px; }
+.doc-body .line.t { height: 12px; width: 50%; background: var(--ink); margin-bottom: 14px; border-radius: var(--r-sm); }
+.doc-body .line.s { background: var(--hairline); }
+.doc-body .line.s.w90 { width: 90%; }
+.doc-body .line.s.w70 { width: 70%; }
+.doc-body .line.s.w60 { width: 60%; }
+.doc-body .line.s.w80 { width: 80%; }
+.doc-body .line.gn { background: rgba(0,237,100,0.2); width: 40%; }
+.doc-body .row { display: flex; gap: 8px; margin-bottom: 7px; }
+.doc-body .row .line { margin: 0; flex: 1; }
+.doc-body .row .line.w20 { flex: 0 0 20%; }
+/* arrow connecting to JSON */
+.flow-arrow { position: absolute; top: 50%; left: 380px; transform: translateY(-50%); z-index: 6; }
+.flow-arrow svg { width: 40px; height: 40px; }
+.flow-arrow .path { stroke: var(--brand-green); stroke-width: 2; fill: none; stroke-dasharray: 8 4; animation: flowDash 2s linear infinite; }
+@keyframes flowDash { to { stroke-dashoffset: -12; } }
+/* JSON output panel */
+.json-out { position: absolute; top: 30px; left: 430px; width: 280px; background: var(--canvas-dark); border-radius: var(--r-lg); box-shadow: var(--shadow-3); padding: 14px; z-index: 5; font-family: var(--font-code); font-size: 11px; line-height: 1.6; color: #a5d6a7; }
+.json-out .k { color: #82aaff; }
+.json-out .s { color: #ffd479; }
+.json-out .n { color: #5eead4; }
+.json-out .c { color: #6b7b8c; font-style: italic; }
+.json-out .pulse { animation: jsonPulse 1.5s var(--ease) infinite; }
+@keyframes jsonPulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.6; } }
+@media (max-width: 1024px) { .doc-stack { height: auto; display: flex; flex-direction: column; align-items: center; gap: var(--sp-16); } .doc-card { position: relative; transform: none !important; opacity: 1 !important; width: 100%; max-width: 320px; height: auto; } .flow-arrow, .json-out { display: none; } }
+
+/* ============ ADAPTIVE TEMPLATES SECTION ============ */
+.adaptive { padding: var(--sp-96) 0; background: var(--canvas); }
+.adaptive h2 { font-size: var(--fs-display); font-weight: var(--fw-med); line-height: var(--lh-tight); letter-spacing: -1px; margin-bottom: var(--sp-12); }
+.adaptive-sub { font-size: var(--fs-subtitle); color: var(--slate); max-width: 580px; margin-bottom: var(--sp-48); }
+.adaptive-demo { display: grid; grid-template-columns: 1fr auto 1fr; gap: var(--sp-16); align-items: center; }
+@media (max-width: 900px) { .adaptive-demo { grid-template-columns: 1fr; } .adaptive-arrow { transform: rotate(90deg); margin: var(--sp-8) auto; } }
+.vendor-col { display: flex; flex-direction: column; gap: var(--sp-12); }
+.vendor-doc { background: var(--canvas); border: 1px solid var(--hairline); border-radius: var(--r-lg); padding: var(--sp-16); box-shadow: var(--shadow-1); }
+.vendor-doc .v-label { font-size: var(--fs-micro); font-weight: var(--fw-semi); color: var(--steel); letter-spacing: 0.5px; margin-bottom: var(--sp-8); }
+.vendor-doc .v-body { font-size: var(--fs-micro); }
+.vendor-doc .v-body .ln { height: 6px; border-radius: var(--r-xs); margin-bottom: 5px; background: var(--hairline); }
+.vendor-doc .v-body .ln.h { height: 9px; background: var(--ink); width: 45%; margin-bottom: 10px; border-radius: var(--r-sm); }
+.vendor-doc .v-body .ln.g1 { width: 80%; }
+.vendor-doc .v-body .ln.g2 { width: 65%; }
+.vendor-doc .v-body .ln.g3 { width: 90%; }
+.vendor-doc .v-body .ln.g4 { width: 55%; }
+.vendor-doc .v-body .ln.gn { background: rgba(0,237,100,0.25); }
+.adaptive-arrow { display: flex; align-items: center; justify-content: center; }
+.adaptive-arrow svg { width: 48px; height: 48px; }
+.adaptive-arrow .path { stroke: var(--brand-green); stroke-width: 2.5; fill: none; stroke-dasharray: 10 5; animation: flowDash 2s linear infinite; }
+.adaptive-arrow .arrow-head { fill: var(--brand-green); }
+.template-node { background: var(--brand-teal-deep); border-radius: var(--r-lg); padding: var(--sp-24); color: var(--on-dark); text-align: center; box-shadow: var(--shadow-3); }
+.template-node .tpl-badge { display: inline-flex; align-items: center; gap: 6px; background: rgba(0,237,100,0.12); color: var(--brand-green); padding: 4px 14px; border-radius: var(--r-full); font-size: var(--fs-micro); font-weight: var(--fw-semi); margin-bottom: var(--sp-12); }
+.template-node h3 { color: var(--on-dark); font-size: var(--fs-body); font-weight: var(--fw-med); margin-bottom: var(--sp-8); }
+.template-node .fields { display: flex; flex-direction: column; gap: 6px; text-align: left; }
+.template-node .field { display: flex; align-items: center; gap: 8px; font-size: var(--fs-micro); font-family: var(--font-code); color: var(--on-dark-muted); }
+.template-node .field .check { color: var(--brand-green); font-weight: var(--fw-bold); }
+
+/* ============ HOW IT WORKS ============ */
+.howit { padding: var(--sp-96) 0; background: var(--brand-teal-deep); position: relative; overflow: hidden; }
+.howit::before { content: ''; position: absolute; top: 10%; right: -10%; width: 400px; height: 400px; background: radial-gradient(circle, rgba(0,237,100,0.04) 0%, transparent 70%); pointer-events: none; }
+.howit h2 { color: var(--on-dark); font-size: var(--fs-display); font-weight: var(--fw-med); line-height: var(--lh-tight); letter-spacing: -1px; margin-bottom: var(--sp-48); position: relative; z-index: 1; }
+.steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--sp-20); position: relative; z-index: 1; }
+@media (max-width: 768px) { .steps { grid-template-columns: 1fr; } }
+.step { background: rgba(255,255,255,0.03); border-radius: var(--r-lg); padding: var(--sp-24); border: 1px solid rgba(255,255,255,0.05); transition: border-color 200ms var(--ease), background 200ms var(--ease); }
+.step:hover { border-color: rgba(0,237,100,0.2); background: rgba(255,255,255,0.05); }
+.step-num { width: 36px; height: 36px; border-radius: var(--r-full); background: var(--brand-green); color: var(--on-primary); display: flex; align-items: center; justify-content: center; font-size: var(--fs-caption); font-weight: var(--fw-bold); margin-bottom: var(--sp-12); }
+.step h3 { color: var(--on-dark); font-size: var(--fs-h5); font-weight: var(--fw-med); margin-bottom: var(--sp-4); }
+.step p { color: var(--on-dark-muted); font-size: var(--fs-body-sm); line-height: var(--lh-body); }
+
+/* ============ CODE MOCKUP ============ */
+.code-mockup { background: var(--canvas-dark); border-radius: var(--r-lg); overflow: hidden; box-shadow: var(--shadow-3); }
+.code-bar { display: flex; align-items: center; gap: 8px; padding: 12px 16px; background: rgba(255,255,255,0.03); border-bottom: 1px solid rgba(255,255,255,0.05); }
+.code-bar .dot { width: 10px; height: 10px; border-radius: 50%; }
+.code-bar .dot.r { background: #FF5F57; }
+.code-bar .dot.y { background: #FEBC2E; }
+.code-bar .dot.g { background: #28C840; }
+.code-bar span { font-size: var(--fs-micro); color: var(--on-dark-muted); margin-left: 8px; font-family: var(--font-code); }
+.code-body { padding: var(--sp-16); }
+.code-body pre { font-family: var(--font-code); font-size: var(--fs-code); line-height: 1.7; color: #a5d6a7; white-space: pre-wrap; word-break: break-word; }
+.code-body .k { color: #82aaff; }
+.code-body .s { color: #ffd479; }
+.code-body .c { color: #6b7b8c; font-style: italic; }
+.code-body .n { color: #5eead4; }
+.code-body .gn { color: var(--brand-green); }
+
+/* ============ FEATURES ============ */
+.features { padding: var(--sp-96) 0; background: var(--canvas); }
+.features h2 { font-size: var(--fs-display); font-weight: var(--fw-med); line-height: var(--lh-tight); letter-spacing: -1px; margin-bottom: var(--sp-48); }
+.feat-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--sp-16); }
+@media (max-width: 768px) { .feat-grid { grid-template-columns: 1fr; } }
+.feat-card { background: var(--canvas); border-radius: var(--r-lg); padding: var(--sp-24); border: 1px solid var(--hairline); box-shadow: var(--shadow-1); transition: box-shadow 200ms var(--ease), transform 200ms var(--ease); }
+.feat-card:hover { box-shadow: var(--shadow-2); transform: translateY(-2px); }
+.feat-card .icon { width: 42px; height: 42px; border-radius: var(--r-md); background: rgba(0,237,100,0.08); display: flex; align-items: center; justify-content: center; margin-bottom: var(--sp-12); color: var(--brand-green); }
+.feat-card .icon svg { width: 22px; height: 22px; }
+.feat-card h3 { font-size: var(--fs-h5); font-weight: var(--fw-semi); margin-bottom: var(--sp-4); }
+.feat-card p { font-size: var(--fs-body-sm); color: var(--slate); line-height: var(--lh-body); }
+
+/* ============ PRICING ============ */
+.pricing { padding: var(--sp-96) 0; background: var(--surface); }
+.pricing h2 { font-size: var(--fs-display); font-weight: var(--fw-med); line-height: var(--lh-tight); letter-spacing: -1px; margin-bottom: var(--sp-48); text-align: center; }
+.price-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--sp-16); max-width: 960px; margin: 0 auto; }
+@media (max-width: 768px) { .price-grid { grid-template-columns: 1fr; } }
+.price-card { background: var(--canvas); border-radius: var(--r-lg); padding: var(--sp-32); border: 1px solid var(--hairline); transition: box-shadow 200ms var(--ease); }
+.price-card:hover { box-shadow: var(--shadow-2); }
+.price-card.feat { background: var(--surface-feature); border: 2px solid var(--brand-green); box-shadow: 0 8px 32px rgba(0,237,100,0.12); }
+.price-card .plan { font-size: var(--fs-body-sm); font-weight: var(--fw-semi); color: var(--brand-green-dark); margin-bottom: var(--sp-4); }
+.price-card .price { font-size: 42px; font-weight: var(--fw-med); color: var(--ink); margin-bottom: var(--sp-4); letter-spacing: -0.5px; }
+.price-card .price span { font-size: var(--fs-body-sm); color: var(--steel); font-weight: var(--fw-reg); }
+.price-card .desc { font-size: var(--fs-body-sm); color: var(--slate); margin-bottom: var(--sp-16); }
+.price-card ul { list-style: none; margin-bottom: var(--sp-20); }
+.price-card li { font-size: var(--fs-body-sm); color: var(--ink); padding: 8px 0; border-bottom: 1px solid var(--hairline-soft); display: flex; align-items: center; gap: 8px; }
+.price-card li::before { content: '✓'; color: var(--brand-green); font-weight: var(--fw-bold); }
+.price-card .btn { width: 100%; justify-content: center; }
+
+/* ============ FAQ ============ */
+.faq { padding: var(--sp-96) 0; background: var(--canvas); }
+.faq-inner { max-width: 760px; margin: 0 auto; }
+.faq-inner h2 { font-size: var(--fs-display); font-weight: var(--fw-med); line-height: var(--lh-tight); letter-spacing: -1px; margin-bottom: var(--sp-48); text-align: center; }
+.faq-item { border-bottom: 1px solid var(--hairline-soft); }
+.faq-item summary { cursor: pointer; padding: var(--sp-16) 0; font-size: var(--fs-body); font-weight: var(--fw-med); color: var(--ink); list-style: none; display: flex; align-items: center; justify-content: space-between; gap: var(--sp-12); transition: color 200ms var(--ease); }
+.faq-item summary::-webkit-details-marker { display: none; }
+.faq-item summary .chev { width: 16px; height: 16px; flex-shrink: 0; transition: transform 200ms var(--ease); opacity: 0.4; }
+.faq-item[open] summary .chev { transform: rotate(180deg); }
+.faq-item[open] summary { color: var(--brand-green-dark); }
+.faq-item .answer { padding: 0 0 var(--sp-16); font-size: var(--fs-body-sm); color: var(--slate); line-height: var(--lh-body); }
+
+/* ============ FINAL CTA ============ */
+.final-cta { padding: var(--sp-96) 0; background: var(--brand-teal-deep); text-align: center; position: relative; overflow: hidden; }
+.final-cta::before { content: ''; position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); width: 500px; height: 500px; background: radial-gradient(circle, rgba(0,237,100,0.06) 0%, transparent 65%); pointer-events: none; }
+.final-cta .wrap { position: relative; z-index: 1; }
+.final-cta h2 { color: var(--on-dark); font-size: var(--fs-display); font-weight: var(--fw-med); line-height: var(--lh-tight); letter-spacing: -1px; margin-bottom: var(--sp-12); }
+.final-cta p { color: var(--on-dark-muted); font-size: var(--fs-subtitle); margin-bottom: var(--sp-24); }
+
+/* ============ FOOTER ============ */
+.footer { background: var(--brand-teal-deep); padding: var(--sp-48) 0 var(--sp-32); border-top: 1px solid rgba(255,255,255,0.06); }
+.footer-grid { display: grid; grid-template-columns: 2fr repeat(4, 1fr); gap: var(--sp-24); }
+@media (max-width: 768px) { .footer-grid { grid-template-columns: 1fr 1fr; gap: var(--sp-20); } }
+.footer-brand { color: var(--on-dark); font-size: var(--fs-h5); font-weight: var(--fw-med); margin-bottom: var(--sp-4); display: flex; align-items: center; gap: 8px; }
+.footer-brand .green { color: var(--brand-green); }
+.footer-tag { font-size: var(--fs-micro); color: var(--on-dark-muted); }
+.footer-col h4 { color: var(--on-dark); font-size: var(--fs-body-sm); font-weight: var(--fw-semi); margin-bottom: var(--sp-8); }
+.footer-col a { display: block; color: var(--on-dark-muted); text-decoration: none; font-size: var(--fs-micro); padding: 4px 0; transition: color 200ms var(--ease); }
+.footer-col a:hover { color: var(--on-dark); }
+.footer-bottom { margin-top: var(--sp-32); padding-top: var(--sp-16); border-top: 1px solid rgba(255,255,255,0.06); font-size: var(--fs-micro); color: var(--on-dark-muted); }
+
+/* ============ REVEAL ANIMATIONS ============ */
+.reveal { opacity: 0; transform: translateY(24px); transition: opacity 700ms var(--ease-out), transform 700ms var(--ease-out); }
+.reveal.in { opacity: 1; transform: translateY(0); }
+.reveal-stagger > * { opacity: 0; transform: translateY(18px); transition: opacity 550ms var(--ease-out), transform 550ms var(--ease-out); }
+.reveal-stagger.in > * { opacity: 1; transform: translateY(0); }
+.reveal-stagger.in > *:nth-child(1) { transition-delay: 0ms; }
+.reveal-stagger.in > *:nth-child(2) { transition-delay: 80ms; }
+.reveal-stagger.in > *:nth-child(3) { transition-delay: 160ms; }
+.reveal-stagger.in > *:nth-child(4) { transition-delay: 240ms; }
+.reveal-stagger.in > *:nth-child(5) { transition-delay: 320ms; }
+.reveal-stagger.in > *:nth-child(6) { transition-delay: 400ms; }
+@media (prefers-reduced-motion: reduce) {
+  .reveal, .reveal-stagger > * { opacity: 1 !important; transform: none !important; transition: none !important; }
+  html { scroll-behavior: auto; }
+  .flow-arrow .path, .json-out .pulse { animation: none !important; }
+}
+</style>
+</head>
+<body>
+
+<!-- ===== NAV ===== -->
+<nav class="nav">
+  <div class="wrap nav-inner">
+    <a href="#" class="nav-logo">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="12" cy="12" r="10" fill="none"/><path d="M8 12h8M12 8v8" stroke-linecap="round"/></svg>
+      <span>Neopxl AI</span>
+    </a>
+    <div class="nav-links">
+      <a href="#adaptive">Templates</a>
+      <a href="#features">Features</a>
+      <a href="#pricing">Pricing</a>
+      <a href="#faq">FAQ</a>
+      <a href="#" class="nav-cta">Start free</a>
+    </div>
+  </div>
+</nav>
+
+<!-- ===== HERO ===== -->
+<section class="hero">
+  <div class="wrap">
+    <div class="hero-grid">
+      <div class="reveal">
+        <div class="hero-eyebrow">ADAPTIVE DOCUMENT EXTRACTION</div>
+        <h1>Train once.<br><span class="green">Extract every vendor.</span></h1>
+        <p class="hero-sub">Neopxl AI learns your invoice layout once — then adapts to every vendor's format, naming convention, and column order. Different styles, different headers, different cases: one template handles them all. No fragile mappings that break when a layout changes.</p>
+        <div class="hero-cta-row">
+          <a href="#" class="btn-primary">Start free <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 12h14m-7-7l7 7-7 7"/></svg></a>
+          <a href="#" class="btn-secondary-dark">Book a demo</a>
+        </div>
+        <div class="hero-stats">
+          <div class="hero-stat"><strong>2.4M</strong><span>DOCUMENTS PROCESSED</span></div>
+          <div class="hero-stat"><strong>98.2%</strong><span>FIELD ACCURACY</span></div>
+          <div class="hero-stat"><strong>3.2s</strong><span>AVG. PROCESSING</span></div>
+        </div>
+      </div>
+      <div class="hero-visual reveal" style="transition-delay: 250ms;">
+        <div class="doc-stack" id="docStack">
+          <!-- Vendor invoice 1: clean tabular -->
+          <div class="doc-card d1" data-vendor="1">
+            <div class="doc-header"><div class="dot r"></div><div class="dot y"></div><div class="dot g"></div><span>acme-freight.pdf</span></div>
+            <div class="doc-body">
+              <div class="line t"></div>
+              <div class="line s w90"></div>
+              <div class="line s w70"></div>
+              <div class="row"><div class="line s w20"></div><div class="line s"></div><div class="line s w60"></div></div>
+              <div class="row"><div class="line s w20"></div><div class="line s"></div><div class="line s w80"></div></div>
+              <div class="line gn"></div>
+            </div>
+          </div>
+          <!-- Vendor invoice 2: messy, different naming -->
+          <div class="doc-card d2" data-vendor="2">
+            <div class="doc-header"><div class="dot r"></div><div class="dot y"></div><div class="dot g"></div><span>global-logistics-invoice.pdf</span></div>
+            <div class="doc-body">
+              <div class="line t" style="width:70%;"></div>
+              <div class="line s w80"></div>
+              <div class="row"><div class="line s w60"></div><div class="line s w20"></div><div class="line s"></div></div>
+              <div class="row"><div class="line s w70"></div><div class="line s w20"></div><div class="line s w90"></div></div>
+              <div class="line gn"></div>
+            </div>
+          </div>
+          <!-- Vendor invoice 3: different structure -->
+          <div class="doc-card d3" data-vendor="3">
+            <div class="doc-header"><div class="dot r"></div><div class="dot y"></div><div class="dot g"></div><span>INV_2026_0451.pdf</span></div>
+            <div class="doc-body">
+              <div class="line t" style="width:60%;"></div>
+              <div class="line s w90"></div>
+              <div class="line s w60"></div>
+              <div class="row"><div class="line s"></div><div class="line s w20"></div></div>
+              <div class="row"><div class="line s w80"></div><div class="line s w20"></div></div>
+              <div class="line gn"></div>
+            </div>
+          </div>
+          <!-- Flow arrow -->
+          <div class="flow-arrow">
+            <svg viewBox="0 0 48 48"><path class="path" d="M4 24h32m0 0l-6-6m6 6l-6 6"/><circle cx="42" cy="24" r="3" fill="var(--brand-green)" opacity="0.6"/></svg>
+          </div>
+          <!-- JSON output -->
+          <div class="json-out">
+<span class="c">// 3 vendors → 1 template</span>
+{
+  <span class="k">"invoice_number"</span>: <span class="s">"INV-0451"</span>,
+  <span class="k">"vendor"</span>: <span class="s">"Global Logistics"</span>,
+  <span class="k">"date"</span>: <span class="s">"2026-03-08"</span>,
+  <span class="k">"total"</span>: <span class="n">4820.50</span>,
+  <span class="k">"line_items"</span>: [
+    { <span class="k">"desc"</span>: <span class="s">"Air freight"</span>,
+      <span class="k">"qty"</span>: <span class="n">1</span>,
+      <span class="k">"amount"</span>: <span class="n">3200</span> }
+  ]<span class="pulse">,</span>
+}</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ===== ADAPTIVE TEMPLATES ===== -->
+<section class="adaptive" id="adaptive">
+  <div class="wrap">
+    <div class="reveal">
+      <h2>One template. Every vendor.</h2>
+      <p class="adaptive-sub">Train Neopxl on one sample invoice and it adapts to the rest — different layouts, different column names, different case sensitivity. No retraining when a vendor changes their template. No fragile column-index mappings. Your extraction pipeline keeps running.</p>
+    </div>
+    <div class="adaptive-demo reveal-stagger">
+      <div class="vendor-col">
+        <div class="vendor-doc">
+          <div class="v-label">VENDOR A — ACME FREIGHT</div>
+          <div class="v-body">
+            <div class="ln h"></div>
+            <div class="ln g1"></div><div class="ln g2"></div><div class="ln g3"></div>
+            <div class="ln g4"></div><div class="ln gn"></div>
+          </div>
+        </div>
+        <div class="vendor-doc">
+          <div class="v-label">VENDOR B — GLOBAL LOGISTICS</div>
+          <div class="v-body">
+            <div class="ln h" style="width:70%;"></div>
+            <div class="ln g2"></div><div class="ln g1"></div><div class="ln g4"></div>
+            <div class="ln g3"></div><div class="ln gn"></div>
+          </div>
+        </div>
+        <div class="vendor-doc">
+          <div class="v-label">VENDOR C — INLAND TRANSPORT</div>
+          <div class="v-body">
+            <div class="ln h" style="width:55%;"></div>
+            <div class="ln g3"></div><div class="ln g1"></div><div class="ln g2"></div>
+            <div class="ln g4"></div><div class="ln gn"></div>
+          </div>
+        </div>
+      </div>
+      <div class="adaptive-arrow">
+        <svg viewBox="0 0 48 48"><path class="path" d="M4 24h28m0 0l-8-8m8 8l-8 8"/><circle class="arrow-head" cx="40" cy="24" r="4"/></svg>
+      </div>
+      <div class="template-node">
+        <div class="tpl-badge">ONE ADAPTIVE TEMPLATE</div>
+        <h3>Landing Invoices</h3>
+        <div class="fields">
+          <div class="field"><span class="check">✓</span> invoice_number</div>
+          <div class="field"><span class="check">✓</span> vendor_name</div>
+          <div class="field"><span class="check">✓</span> date</div>
+          <div class="field"><span class="check">✓</span> due_date</div>
+          <div class="field"><span class="check">✓</span> total</div>
+          <div class="field"><span class="check">✓</span> line_items[]</div>
+          <div class="field"><span class="check">✓</span> currency</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ===== HOW IT WORKS ===== -->
+<section class="howit" id="howit">
+  <div class="wrap">
+    <div class="reveal"><h2>How it works</h2></div>
+    <div class="steps reveal-stagger">
+      <div class="step">
+        <div class="step-num">1</div>
+        <h3>Upload a sample</h3>
+        <p>Drop one invoice from each vendor type. Neopxl analyzes the layout, field positions, and naming conventions — case-insensitive, format-agnostic.</p>
+      </div>
+      <div class="step">
+        <div class="step-num">2</div>
+        <h3>Auto-generate a schema</h3>
+        <p>Neopxl builds a JSON schema from your samples. Tweak field names, add keep-if/drop-if filters, set date formats. Save it as a reusable template.</p>
+      </div>
+      <div class="step">
+        <div class="step-num">3</div>
+        <h3>Extract at scale</h3>
+        <p>Send any vendor's invoice through the same template. Neopxl adapts to layout changes automatically — no retraining, no broken mappings, no manual fixes.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ===== CODE MOCKUP SECTION ===== -->
+<section style="padding: var(--sp-96) 0; background: var(--canvas);">
+  <div class="wrap">
+    <div class="reveal" style="margin-bottom: var(--sp-32);">
+      <h2 style="font-size: var(--fs-display); font-weight: var(--fw-med); line-height: var(--lh-tight); letter-spacing: -1px; margin-bottom: var(--sp-12);">One API call. Structured JSON.</h2>
+      <p style="font-size: var(--fs-subtitle); color: var(--slate); max-width: 560px;">No SDK to install, no pipeline to maintain. One POST request returns typed, validated JSON — nested objects, arrays, dates, numbers. Pipe it to your database, webhook, or spreadsheet.</p>
+    </div>
+    <div class="reveal" style="transition-delay: 150ms;">
+      <div class="code-mockup">
+        <div class="code-bar">
+          <div class="dot r"></div><div class="dot y"></div><div class="dot g"></div>
+          <span>POST /extract — 3 vendors, 1 template, 3.2s total</span>
+        </div>
+        <div class="code-body">
+<pre><span class="c">// Different vendors, same template — Neopxl adapts</span>
+<span class="k">const</span> res = <span class="k">await</span> fetch(<span class="s">'https://api.neopxl.ai/extract'</span>, {
+  method: <span class="s">'POST'</span>,
+  headers: { <span class="k">'Authorization'</span>: <span class="s">'Bearer npx_live_…'</span> },
+  body: formData <span class="c">// file + template=landing_invoices</span>
+});
+
+<span class="c">// Same schema, every time — regardless of vendor layout</span>
+{
+  <span class="k">"invoice_number"</span>: <span class="s">"INV-0451"</span>,
+  <span class="k">"vendor"</span>: <span class="s">"Global Logistics Ltd."</span>,
+  <span class="k">"date"</span>: <span class="s">"2026-03-08"</span>,
+  <span class="k">"line_items"</span>: [
+    { <span class="k">"description"</span>: <span class="s">"Air freight — LHR→JFK"</span>,
+      <span class="k">"qty"</span>: <span class="n">1</span>, <span class="k">"amount"</span>: <span class="n">3200.00</span> },
+    { <span class="k">"description"</span>: <span class="s">"Fuel surcharge"</span>,
+      <span class="k">"qty"</span>: <span class="n">1</span>, <span class="k">"amount"</span>: <span class="n">1620.50</span> }
+  ],
+  <span class="k">"total"</span>: <span class="n">4820.50</span>,
+  <span class="k">"currency"</span>: <span class="s">"USD"</span>
+}</pre>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ===== FEATURES ===== -->
+<section class="features" id="features">
+  <div class="wrap">
+    <div class="reveal"><h2>Built for developers who hate fragile OCR</h2></div>
+    <div class="feat-grid reveal-stagger">
+      <div class="feat-card">
+        <div class="icon"><svg fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M9 12.75 11.25 15 15 9.75M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z"/></svg></div>
+        <h3>Case-insensitive matching</h3>
+        <p>"Invoice #", "INVOICE NO", "inv.num", "Inv_Number" — Neopxl normalizes field names automatically. Your template works across vendors who spell things differently.</p>
+      </div>
+      <div class="feat-card">
+        <div class="icon"><svg fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M16.5 6 9 12l7.5 6M9 12h6"/></svg></div>
+        <h3>Layout-adaptive extraction</h3>
+        <p>Columns shift, rows merge, headers rename — Neopxl tracks the data, not the position. A vendor changes their template and your pipeline keeps running.</p>
+      </div>
+      <div class="feat-card">
+        <div class="icon"><svg fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M19.5 14.25v-2.625a3.375 3.375 0 0 0-3.375-3.375H8.25m0 0L12 5l3.75 3.75M12 5v14"/></svg></div>
+        <h3>Train once, reuse forever</h3>
+        <p>Upload one sample per vendor type. Neopxl generates a schema, you save it as a template, and it handles every future invoice from that vendor — no retraining.</p>
+      </div>
+      <div class="feat-card">
+        <div class="icon"><svg fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M8.25 6.75h12m-12 5.25h12m-12 5.25h12M3.75 6.75h.007v.008H3.75V6.75zm.375 0a.375.375 0 1 1-.75 0 .375.375 0 0 1 .75 0z"/></svg></div>
+        <h3>Multi-format support</h3>
+        <p>PDF, DOCX, PNG, JPG, XLSX, CSV, HTML — one API, one schema, every format. No separate OCR or conversion step.</p>
+      </div>
+      <div class="feat-card">
+        <div class="icon"><svg fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M9.75 3.75v6m4.5-6v6m-4.5 0v6m4.5 0v6M3.75 9.75h6m-6 4.5h6m4.5-4.5h6m-6 4.5h6"/></svg></div>
+        <h3>CSV & Markdown export</h3>
+        <p>One click exports to CSV for spreadsheets or Markdown for docs. Your data lands where your team already works.</p>
+      </div>
+      <div class="feat-card">
+        <div class="icon"><svg fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M2.25 13.5h18m-18 4.5h18M6 9v6m4.5-3v3m4.5-6v6m4.5-9v9"/></svg></div>
+        <h3>Cost & usage tracking</h3>
+        <p>Per-extraction cost breakdown, LLM call counts, and usage quotas. Know exactly what each document costs before it scales.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ===== PRICING ===== -->
+<section class="pricing" id="pricing">
+  <div class="wrap">
+    <div class="reveal"><h2>Pricing</h2></div>
+    <div class="price-grid reveal-stagger">
+      <div class="price-card">
+        <div class="plan">Free</div>
+        <div class="price">$0<span> / month</span></div>
+        <div class="desc">For trying it out and small projects.</div>
+        <ul>
+          <li>100 extractions / month</li>
+          <li>1 API key</li>
+          <li>5 saved templates</li>
+          <li>Community support</li>
+        </ul>
+        <a href="#" class="btn-primary btn">Start free</a>
+      </div>
+      <div class="price-card feat">
+        <div class="plan">Flex</div>
+        <div class="price">$49<span> / month</span></div>
+        <div class="desc">For teams processing documents at scale.</div>
+        <ul>
+          <li>5,000 extractions / month</li>
+          <li>5 API keys</li>
+          <li>Unlimited templates</li>
+          <li>Schema auto-generation</li>
+          <li>Email notifications</li>
+          <li>Priority support</li>
+        </ul>
+        <a href="#" class="btn-primary btn">Start 14-day trial</a>
+      </div>
+      <div class="price-card">
+        <div class="plan">Dedicated</div>
+        <div class="price">Custom</div>
+        <div class="desc">For high-volume and on-prem needs.</div>
+        <ul>
+          <li>Unlimited extractions</li>
+          <li>Unlimited API keys</li>
+          <li>Dedicated infrastructure</li>
+          <li>On-prem deployment</li>
+          <li>SSO & SAML</li>
+          <li>SLA & 24/7 support</li>
+        </ul>
+        <a href="#" class="btn-primary btn">Contact sales</a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ===== FAQ ===== -->
+<section class="faq" id="faq">
+  <div class="wrap">
+    <div class="faq-inner">
+      <div class="reveal"><h2>FAQ</h2></div>
+      <div class="reveal-stagger">
+        <details class="faq-item">
+          <summary>How is Neopxl different from regular OCR?<svg class="chev" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></summary>
+          <div class="answer">OCR gives you text. Neopxl gives you data. We extract typed, structured JSON — nested objects, arrays, dates, numbers — not a wall of text you still have to parse. The template adapts to the document, so you get the same schema regardless of vendor layout.</div>
+        </details>
+        <details class="faq-item">
+          <summary>What happens when a vendor changes their invoice layout?<svg class="chev" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></summary>
+          <div class="answer">Nothing breaks. Neopxl's templates are layout-adaptive — they track field names and data, not column positions or pixel coordinates. A vendor renames "Invoice No" to "Document ID" and the template still finds it, because it matches meaning, not coordinates.</div>
+        </details>
+        <details class="faq-item">
+          <summary>Do I need to retrain when I add a new vendor?<svg class="chev" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></summary>
+          <div class="answer">Usually no. If the new vendor's invoice has the same fields (invoice number, date, line items, total), the existing template adapts automatically. For entirely new field types, upload one sample and let Neopxl generate or update the schema.</div>
+        </details>
+        <details class="faq-item">
+          <summary>Can I use my own LLM model?<svg class="chev" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></summary>
+          <div class="answer">Yes. The Flex plan supports local Ollama models (Qwen3, Gemma, Mistral, Phi-4) alongside Gemini. You can switch models per template or per extraction.</div>
+        </details>
+        <details class="faq-item">
+          <summary>What file formats are supported?<svg class="chev" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></summary>
+          <div class="answer">PDF, DOCX, PNG, JPG, XLSX, CSV, and HTML. We convert everything server-side — you send the raw file and receive structured JSON.</div>
+        </details>
+        <details class="faq-item">
+          <summary>Is my data secure?<svg class="chev" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></summary>
+          <div class="answer">Files are processed in memory and discarded after extraction. API keys are scoped and revocable. The Dedicated plan supports on-prem deployment with no data leaving your infrastructure.</div>
+        </details>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ===== FINAL CTA ===== -->
+<section class="final-cta">
+  <div class="wrap reveal">
+    <h2>Stop retraining.<br>Start extracting.</h2>
+    <p>Start free — no credit card required. 100 extractions on the house.</p>
+    <a href="#" class="btn-primary">Start free <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 12h14m-7-7l7 7-7 7"/></svg></a>
+  </div>
+</section>
+
+<!-- ===== FOOTER ===== -->
+<footer class="footer">
+  <div class="wrap">
+    <div class="footer-grid">
+      <div>
+        <div class="footer-brand"><span class="green">●</span> Neopxl AI</div>
+        <div class="footer-tag">Adaptive document extraction.</div>
+      </div>
+      <div class="footer-col">
+        <h4>Product</h4>
+        <a href="#adaptive">Templates</a>
+        <a href="#features">Features</a>
+        <a href="#pricing">Pricing</a>
+        <a href="#">API reference</a>
+      </div>
+      <div class="footer-col">
+        <h4>Resources</h4>
+        <a href="#">Documentation</a>
+        <a href="#">Quick start</a>
+        <a href="#">Guides</a>
+        <a href="#">Status</a>
+      </div>
+      <div class="footer-col">
+        <h4>Company</h4>
+        <a href="#">About</a>
+        <a href="#">Blog</a>
+        <a href="#">Careers</a>
+        <a href="#">Contact</a>
+      </div>
+      <div class="footer-col">
+        <h4>Legal</h4>
+        <a href="#">Privacy</a>
+        <a href="#">Terms</a>
+        <a href="#">Security</a>
+        <a href="#">DPA</a>
+      </div>
+    </div>
+    <div class="footer-bottom">© 2026 Neopxl AI. All rights reserved.</div>
+  </div>
+</footer>
+
+<script>
+// Scroll reveal
+(function () {
+  var io = new IntersectionObserver(function (entries) {
+    entries.forEach(function (e) {
+      if (e.isIntersecting) {
+        e.target.classList.add('in');
+        io.unobserve(e.target);
+      }
+    });
+  }, { threshold: 0.12, rootMargin: '0px 0px -80px 0px' });
+  document.querySelectorAll('.reveal, .reveal-stagger').forEach(function (el) {
+    io.observe(el);
+  });
+})();
+
+// Hero doc-stack animation: cycle vendors
+(function () {
+  var cards = document.querySelectorAll('.doc-card');
+  if (!cards.length || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  var active = 0;
+  function cycle() {
+    cards.forEach(function (c, i) {
+      c.classList.toggle('active', i === active);
+    });
+    active = (active + 1) % cards.length;
+  }
+  cycle();
+  setInterval(cycle, 2200);
+})();
+</script>
+</body>
+</html>
