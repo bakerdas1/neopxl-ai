@@ -728,6 +728,33 @@ function canonicalizeMovements(data, markdown) {
   return data;
 }
 
+// The model sometimes emits a "null" placeholder as a *string* instead of JSON
+// null — and can embellish it (e.g. ":::null:::", "NULL", " null "). Scrub every
+// such placeholder to a real null so downstream consumers see a clean value.
+// Only strings that are PURELY a null-ish token are touched; a real value like
+// "null island" or "Null" inside a longer string is left alone.
+const NULL_TOKEN_RE = /^[^A-Za-z0-9]*(?:null|nil|none|n\/a|undefined)[^A-Za-z0-9]*$/i;
+
+function scrubNullStrings(data) {
+  if (data === null || typeof data !== 'object') return data;
+  const walk = (node) => {
+    if (Array.isArray(node)) {
+      for (let i = 0; i < node.length; i++) {
+        if (typeof node[i] === 'string' && NULL_TOKEN_RE.test(node[i].trim())) node[i] = null;
+        else if (node[i] && typeof node[i] === 'object') walk(node[i]);
+      }
+    } else {
+      for (const k of Object.keys(node)) {
+        const v = node[k];
+        if (typeof v === 'string' && NULL_TOKEN_RE.test(v.trim())) node[k] = null;
+        else if (v && typeof v === 'object') walk(v);
+      }
+    }
+  };
+  walk(data);
+  return data;
+}
+
 function normalizeMarkdown(md) {
   return String(md || '').replace(/<br\s*\/?>/gi, ' ').replace(/\*\*/g, '');
 }
@@ -1143,7 +1170,7 @@ async function runExtraction(coreResult, schemaUsed, model, opts = {}) {
   const basePrompt = [ai.basePrompt, domainCfg?.prompt || '', opts.additionalPrompt].filter(Boolean).join('\n\n');
   const finish = async (data, coverageInfo = {}) => {
     const { skipGlobal = false, preAdjusted = false, gap = null } = coverageInfo;
-    let out = data;
+    let out = scrubNullStrings(data);
     if (currencyGroups.length > 0) {
       const initial = reconcileCurrencyAmounts(out, currencyGroups, out?.currency);
       if (initial.moved || initial.dropped) {
