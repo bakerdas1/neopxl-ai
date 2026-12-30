@@ -42,7 +42,7 @@
 <div id="analyticsSection" style="display:none;margin-bottom:var(--spacing-lg)">
   <div style="display:flex;gap:var(--spacing-md);align-items:stretch;flex-wrap:wrap">
     <div class="settings-card" id="failCard" style="flex:1 1 0%;min-width:300px;padding:var(--spacing-lg)">
-      <div class="section-title" style="font-size:var(--fs-body-sm);margin-bottom:var(--spacing-md)">Failure Analysis</div>
+      <div class="section-title" style="font-size:var(--fs-body-sm);margin-bottom:var(--spacing-md)">Failure Reasons</div>
       <div id="failBars"></div>
       <div id="failEmpty" style="text-align:center;color:var(--steel);padding:var(--spacing-md)">No failures</div>
     </div>
@@ -81,6 +81,7 @@
 .donut-val { color:var(--steel); font-weight:var(--fw-semibold); white-space:nowrap; }
 .cost-bar { background: var(--brand-green-dark); }
 .reliability-grid { display:flex; gap:var(--spacing-lg); flex-wrap:wrap; margin-bottom:var(--spacing-md); }
+#failBars .chart-count { width: auto; min-width: 64px; text-align: right; white-space: nowrap; }
 .rel-metric { flex:1 1 140px; min-width:140px; }
 .rel-value { font-size:32px; font-weight:var(--fw-semibold); color:var(--ink); line-height:1.1; }
 .rel-label { font-size:var(--fs-body-sm); color:var(--ink); margin-top:4px; font-weight:var(--fw-medium); }
@@ -223,10 +224,13 @@ function renderAnalytics(r) {
     failCard.style.display = '';
     document.getElementById('failEmpty').style.display = 'none';
     const max = Math.max(...failures.map(f => f.count), 1);
-    document.getElementById('failBars').innerHTML = failures.map(f =>
-      '<div class="chart-row" data-name="' + esc(f.name) + '"><div class="chart-label">' + esc(f.name) + '</div>' +
-      '<div class="chart-bar-wrap"><div class="chart-bar" style="width:' + Math.max(f.count / max * 100, 1) + '%;background:var(--brand-green-dark)"></div></div>' +
-      '<div class="chart-count">' + f.count + '</div></div>').join('');
+    document.getElementById('failBars').innerHTML = failures.map(f => {
+      const pct = totalFail ? Math.round(f.count / totalFail * 100) : 0;
+      const color = f.key === 'credit' ? '#B07600' : f.key === 'interrupted' ? '#2563EB' : '#DB3030';
+      return '<div class="chart-row" data-name="' + esc(f.name) + '"><div class="chart-label">' + esc(f.name) + '</div>' +
+      '<div class="chart-bar-wrap"><div class="chart-bar" style="width:' + Math.max(f.count / max * 100, 1) + '%;background:' + color + '"></div></div>' +
+      '<div class="chart-count">' + f.count + ' · ' + pct + '%</div></div>';
+    }).join('');
   }
 
   const tickets = r.tickets || {};

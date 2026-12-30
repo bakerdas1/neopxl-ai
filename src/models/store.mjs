@@ -21,15 +21,18 @@ function displayStatusOf(r) {
   return r.status || 'in-progress';
 }
 
-/** Classify a raw job error message into a root-cause bucket for the dashboard. */
+/**
+ * Classify a raw job error message into one of the three dashboard failure
+ * categories:
+ *   credit      — LLM Low Credit (402/429/quota/rate limit)
+ *   interrupted — Interrupted (system restarts / aborted / timeout)
+ *   process     — System Process (parser, extraction, schema/validation failed)
+ */
 export function categorizeError(errText) {
   const msg = String(errText || '').toLowerCase();
-  if (!msg) return 'other';
   if (/402|429|payment required|quota|credits?\s*(exhausted|expired|exceeded|depleted)|insufficient (credit|quota|balance)|rate limit/i.test(msg)) return 'credit';
   if (/server restarted|killed|interrupted|terminated|aborted|timeout|timed out/i.test(msg)) return 'interrupted';
-  if (/extracted no data|text-only|scanned|enoent|no such file|parse|conversion|markdown|pymupdf|docling|\bocr\b/i.test(msg)) return 'parsing';
-  if (/gemini|google|openai|anthropic|\bmodel\b|provider|llm|ollama|generation|base_url|nuextract|gemma|qwen|runaway/i.test(msg)) return 'llm';
-  return 'other';
+  return 'process';
 }
 
 function rowToJob(r) {
@@ -407,14 +410,12 @@ export async function getFailureStats(userId, isAdmin) {
   const q = isAdmin
     ? await pool.query(`SELECT error FROM jobs WHERE status = 'error'`)
     : await pool.query(`SELECT error FROM jobs WHERE status = 'error' AND (user_id = $1 OR user_id = $2)`, [userId, 'system']);
-  const counts = { credit: 0, interrupted: 0, parsing: 0, llm: 0, other: 0 };
+  const counts = { credit: 0, interrupted: 0, process: 0 };
   for (const row of q.rows) counts[categorizeError(row.error)] += 1;
   return [
-    { name: 'Out of credit', key: 'credit', count: counts.credit },
-    { name: 'Interrupted', key: 'interrupted', count: counts.interrupted },
-    { name: 'Parsing', key: 'parsing', count: counts.parsing },
-    { name: 'LLM', key: 'llm', count: counts.llm },
-    { name: 'Other', key: 'other', count: counts.other },
+    { name: 'LLM Low Credit', key: 'credit', count: counts.credit },
+    { name: 'Interrupted (system restarts)', key: 'interrupted', count: counts.interrupted },
+    { name: 'System Process', key: 'process', count: counts.process },
   ].filter(x => x.count > 0);
 }
 
