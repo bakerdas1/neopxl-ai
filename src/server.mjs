@@ -28,7 +28,7 @@ import { buildCsvExport } from './services/csvExport.mjs';
 import { dropSummaryRowsFromResult } from './middlewares/rowGuards.mjs';
 import { normalizeCurrencyFields, findCurrencyFieldGroups, reconcileCurrencyAmounts } from './services/currencyFields.mjs';
 import { repairPipeTablesPages } from './services/pipeTableRepair.mjs';
-import { PDF_PREVIEW_EXT, streamToBuffer, fileToPreviewPdf } from './services/pdfPreview.mjs';
+import { PDF_PREVIEW_EXT, CONVERT_TO_PDF_EXT, streamToBuffer, fileToPreviewPdf, convertFileToPdfPath } from './services/pdfPreview.mjs';
 import { buildAdditionalInstruction, sanitizeSchema } from './middlewares/promptGuard.mjs';
 import { PORT, PYTHON, ALLOWED, SCHEMA_ALLOWED, MAX_SCHEMA_FILES, MAX_BODY_SIZE } from './config/index.mjs';
 
@@ -2704,9 +2704,24 @@ async function convertDocument({ filePath, model, concurrency = 6, jobId }) {
   const ext = extname(filePath).slice(1).toLowerCase();
   let pymupdfMarkdown = null;
   let pymupdfPages = null;
-  if (ext === 'pdf') {
+  // Non-PDF office/text files (Excel, Word, CSV, HTML, TXT) are converted to
+  // PDF locally FIRST, then go through the same configured parser as PDFs —
+  // so every uploaded file is parsed locally (OCRia / Docling / PyMuPDF), not
+  // only the PDFs, instead of the slower VLM image path.
+  let pdfPath = filePath;
+  if (ext !== 'pdf' && CONVERT_TO_PDF_EXT.has(ext)) {
     try {
-      const { result, elapsed, parser } = await runPymupdf(filePath);
+      setStatusMessage(jobId, 'Converting…');
+      pdfPath = await convertFileToPdfPath(filePath);
+    } catch (e) {
+      console.warn(`[convert] ${ext}→PDF conversion failed — using VLM fallback:`, e.message);
+      pdfPath = filePath;
+    }
+  }
+  const isPdf = pdfPath.toLowerCase().endsWith('.pdf');
+  if (isPdf) {
+    try {
+      const { result, elapsed, parser } = await runPymupdf(pdfPath);
       if (result.usable && Array.isArray(result.pages) && result.pages.length) {
         const md = result.pages.join('\n\n');
         setStatusMessage(jobId, 'Parsing…');
@@ -2732,7 +2747,7 @@ async function convertDocument({ filePath, model, concurrency = 6, jobId }) {
   if (!isVisionCapableModel(model)) {
     throw new Error(`"${model}" is text-only and can't read this document (no extractable text). For scanned/image PDFs, use a vision-capable model (Gemini, or install llama3.2-vision).`);
   }
-  const core = await neopxl({ filePath, model, concurrency });
+  const core = await neopxl({ filePath: pdfPath, model, concurrency });
   // VLM-produced markdown gets the same pipe-table repair as the text parsers.
   if (Array.isArray(core.pages)) {
     const repaired = repairPipeTablesPages(core.pages.map(p => p.content || ''));
