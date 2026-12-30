@@ -11,7 +11,7 @@ export const PDF_PREVIEW_EXT = new Set(['xlsx', 'xls', 'docx', 'csv']);
 
 // Uploaded non-PDF types converted to PDF before parsing so the same local
 // parser (OCRia / Docling / PyMuPDF) handles every file, not only PDFs.
-export const CONVERT_TO_PDF_EXT = new Set(['xlsx', 'xls', 'docx', 'csv', 'html', 'txt']);
+export const CONVERT_TO_PDF_EXT = new Set(['xlsx', 'xls', 'docx', 'csv', 'txt']);
 
 const cache = new Map();
 const MAX_CACHE = 24;

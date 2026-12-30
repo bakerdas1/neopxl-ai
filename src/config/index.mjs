@@ -6,7 +6,7 @@ export const PORT = Number(process.env.PORT) || 3022;
 // (pymupdf/pymupdf4llm are installed there); override via the PYTHON env var.
 export const PYTHON = process.env.PYTHON || 'python3';
 
-export const ALLOWED = ['pdf', 'png', 'jpg', 'jpeg', 'txt', 'docx', 'html', 'xlsx', 'xls', 'csv'];
+export const ALLOWED = ['pdf', 'png', 'jpg', 'jpeg', 'txt', 'docx', 'xlsx', 'xls', 'csv'];
 
 export const SCHEMA_ALLOWED = ['pdf', 'docx', 'png', 'jpg', 'jpeg', 'xlsx', 'xls', 'csv'];
 

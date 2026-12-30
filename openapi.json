@@ -552,7 +552,7 @@
                   "file": {
                     "type": "string",
                     "format": "binary",
-                    "description": "Document file (PDF, PNG, JPG, DOCX, TXT, HTML). Repeat this field to merge multiple documents into one extraction."
+                    "description": "Document file (PDF, PNG, JPG, DOCX, TXT, XLSX, XLS, CSV). Repeat this field to merge multiple documents into one extraction."
                   },
                   "schema": {
                     "type": "string",

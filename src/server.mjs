@@ -1388,7 +1388,7 @@ button:disabled{background:#93c5fd;cursor:not-allowed}
 <div class="form-row">
 <div>
 <label for="file">Document(s)</label>
-<input type="file" id="file" name="file" multiple required accept=".pdf,.png,.jpg,.jpeg,.txt,.docx,.html">
+<input type="file" id="file" name="file" multiple required accept=".pdf,.png,.jpg,.jpeg,.txt,.docx,.xlsx,.xls,.csv">
 <div style="font-size:.75rem;color:#666;margin-top:.3rem">Multiple documents are merged into a single extraction (pages are concatenated in the order selected).</div>
 </div>
 <div>

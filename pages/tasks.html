@@ -91,7 +91,7 @@
     <button class="modal-close" onclick="closeExtractModal()">×</button>
     <h3>New Extraction</h3>
     <form id="extractForm" enctype="multipart/form-data" style="margin-top:var(--spacing-md)" onsubmit="event.preventDefault(); startExtraction()">
-      <div class="form-group"><label>Document(s) <span style="font-weight:400;color:var(--steel)">(multiple files are merged into one extraction, in selected order)</span></label><input type="file" id="fileInput" multiple required accept=".pdf,.png,.jpg,.jpeg,.txt,.docx,.html,.xlsx,.xls,.csv"></div>
+      <div class="form-group"><label>Document(s) <span style="font-weight:400;color:var(--steel)">(multiple files are merged into one extraction, in selected order)</span></label><input type="file" id="fileInput" multiple required accept=".pdf,.png,.jpg,.jpeg,.txt,.docx,.xlsx,.xls,.csv"></div>
       <div class="form-group">
         <label>Template</label>
         <select id="templateSelect" onchange="onTemplateChange()"><option value="">None (raw markdown)</option></select>

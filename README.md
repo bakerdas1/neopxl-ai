@@ -8,7 +8,7 @@ Neopxl AI is a web-based application for automated document extraction and proce
 
 ## Features
 
-- **Document Extraction** - Extract structured data from PDFs, images, DOCX, XLSX, CSV, TXT, and HTML files
+- **Document Extraction** - Extract structured data from PDFs, images, DOCX, XLSX, CSV, and TXT files
 - **Custom Schemas** - Define your own extraction schemas with nested fields, arrays, and various data types
 - **Auto Schema Generation** - Automatically generate extraction schemas from document content
 - **Multi-Model Support** - Works with Google Gemini, OpenAI, and local LLM models (Ollama)
