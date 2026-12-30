@@ -2774,7 +2774,11 @@ function mergeCoreResults(results, filePaths, fileNames) {
     inputTokens,
     outputTokens,
     completionTime,
-    pymupdfMarkdown: pymupdfMds.length ? pymupdfMds.join('\n\n') : null,
+    // Only use the pymupdfMarkdown shortcut when EVERY file went through the
+    // text parser. A mixed batch (e.g. PDF via OCRia + XLSX via VLM) has
+    // pages from the VLM too, so the caller must build markdown from ALL pages
+    // (generateMarkdownDocument) — otherwise the Markdown tab misses them.
+    pymupdfMarkdown: allPymupdf && pymupdfMds.length ? pymupdfMds.join('\n\n') : null,
     pymupdfPages: null,
   };
 }
