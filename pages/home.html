@@ -1,27 +1,20 @@
 <div class="topbar"><h1>Dashboard</h1><div class="topbar-right"><span class="badge-online">System Online</span></div></div>
-<div class="stats-grid" id="statsGrid">
-  <div class="stat-card"><div class="stat-label">Total Jobs</div><div class="stat-value" id="statTotalJobs">—</div></div>
-  <div class="stat-card"><div class="stat-label" style="color:var(--brand-green-dark)">Successful</div><div class="stat-value" style="color:var(--brand-green-dark)" id="statSuccess">—</div><div class="stat-sub" id="statSuccessRate"></div></div>
-  <div class="stat-card"><div class="stat-label" style="color:#DB3030">Failed</div><div class="stat-value" style="color:#DB3030" id="statFailed">—</div></div>
-  <div class="stat-card"><div class="stat-label">Total Cost</div><div class="stat-value" id="statCost">—</div></div>
-  <div class="stat-card"><div class="stat-label">API Calls</div><div class="stat-value" id="statCalls">—</div></div>
-</div>
 
 <div id="reliabilitySection" style="margin-bottom:var(--spacing-lg)">
   <div class="settings-card" id="reliabilityCard" style="padding:var(--spacing-lg)">
     <div class="section-title" style="font-size:var(--fs-body-sm);margin-bottom:var(--spacing-md)">System Reliability &amp; Accuracy</div>
     <div class="reliability-grid">
-      <div class="rel-metric" id="relCompletion">
+      <div class="rel-metric" id="relCompletion" title="Successful jobs ÷ total jobs">
         <div class="rel-value" id="relCompletionVal">—</div>
         <div class="rel-label">Success rate</div>
         <div class="rel-sub" id="relCompletionSub"></div>
       </div>
-      <div class="rel-metric" id="relAccuracy">
+      <div class="rel-metric" id="relAccuracy" title="Successful jobs with no reported issue ÷ successful jobs">
         <div class="rel-value" id="relAccuracyVal">—</div>
         <div class="rel-label">Accuracy rate</div>
         <div class="rel-sub" id="relAccuracySub"></div>
       </div>
-      <div class="rel-metric" id="relResolution">
+      <div class="rel-metric" id="relResolution" title="Fixed support tickets ÷ total reported tickets">
         <div class="rel-value" id="relResolutionVal">—</div>
         <div class="rel-label">Issues resolved</div>
         <div class="rel-sub" id="relResolutionSub"></div>
@@ -34,37 +27,36 @@
     <div class="rel-legend">
       <span><span class="donut-swatch" style="background:var(--brand-green-dark)"></span> Successful</span>
       <span><span class="donut-swatch" style="background:#DB3030"></span> Failed</span>
-      <span id="relBarSub" style="margin-left:auto;color:var(--steel);font-size:var(--fs-micro)"></span>
+      <span id="relBarSub" style="margin-left:auto;font-size:var(--fs-micro)"></span>
     </div>
   </div>
 </div>
 
+<div class="stats-grid" id="statsGrid">
+  <div class="stat-card"><div class="stat-label">Total Jobs</div><div class="stat-value" id="statTotalJobs">—</div></div>
+  <div class="stat-card"><div class="stat-label" style="color:var(--brand-green-dark)">Successful</div><div class="stat-value" style="color:var(--brand-green-dark)" id="statSuccess">—</div></div>
+  <div class="stat-card"><div class="stat-label" style="color:#DB3030">Failed</div><div class="stat-value" style="color:#DB3030" id="statFailed">—</div></div>
+  <div class="stat-card"><div class="stat-label">Total Cost</div><div class="stat-value" id="statCost">—</div></div>
+  <div class="stat-card"><div class="stat-label">AI Calls</div><div class="stat-value" id="statCalls">—</div></div>
+</div>
+
 <div id="analyticsSection" style="display:none;margin-bottom:var(--spacing-lg)">
-  <div style="display:flex;gap:var(--spacing-md);align-items:stretch;flex-wrap:wrap">
-    <div class="settings-card" id="failCard" style="flex:1 1 0%;min-width:300px;padding:var(--spacing-lg)">
-      <div class="section-title" style="font-size:var(--fs-body-sm);margin-bottom:var(--spacing-md)">Failure Reasons</div>
-      <div id="failBars"></div>
-      <div id="failEmpty" style="text-align:center;color:var(--steel);padding:var(--spacing-md)">No failures</div>
+  <div class="settings-card" id="failCard" style="padding:var(--spacing-lg)">
+    <div style="display:flex;align-items:center;justify-content:space-between;gap:var(--spacing-md);margin-bottom:var(--spacing-md)">
+      <div class="section-title" style="font-size:var(--fs-body-sm);margin:0">Failure Reasons</div>
+      <a href="/tasks?status=error" style="font-size:var(--fs-caption);color:var(--brand-green-dark);text-decoration:none">View failed tasks →</a>
     </div>
-    <div class="settings-card" id="ticketsCard" style="flex:1 1 0%;min-width:300px;padding:var(--spacing-lg)">
-      <div class="section-title" style="font-size:var(--fs-body-sm);margin-bottom:var(--spacing-md)">Support Tickets</div>
-      <div style="display:flex;gap:var(--spacing-md);align-items:center;flex-wrap:wrap">
-        <div id="ticketsDonut" style="flex-shrink:0"></div>
-        <div id="ticketsLegend" style="flex:1;min-width:140px"></div>
-      </div>
-    </div>
+    <div id="failBars"></div>
+    <div id="failEmpty" style="text-align:center;color:var(--steel);padding:var(--spacing-md)">No failures</div>
   </div>
 </div>
 
 <div id="tplSection" style="display:none;margin-bottom:var(--spacing-lg)">
-  <div id="tplWrap" style="display:none;gap:var(--spacing-md);align-items:stretch;flex-wrap:wrap">
+  <div id="tplWrap" style="display:none;gap:var(--spacing-md);align-items:flex-start;flex-wrap:wrap">
     <div class="settings-card" style="flex:1 1 0%;min-width:300px;padding:var(--spacing-lg)">
-      <div style="text-align:center;color:var(--steel);padding:var(--spacing-md)" id="tplEmpty">No data</div>
       <div class="section-title" style="font-size:var(--fs-body-sm);margin-bottom:var(--spacing-md)">Extractions by Template</div>
-      <div style="display:flex;gap:var(--spacing-md);align-items:center;flex-wrap:wrap">
-        <div id="tplDonut" style="flex-shrink:0"></div>
-        <div id="tplLegend" style="flex:1;min-width:160px"></div>
-      </div>
+      <div id="tplEmpty" style="text-align:center;color:var(--steel);padding:var(--spacing-md)">No data</div>
+      <div id="tplList"></div>
     </div>
     <div class="settings-card" style="flex:2 1 0%;min-width:300px;padding:var(--spacing-lg)">
       <div class="section-title" style="font-size:var(--fs-body-sm);margin-bottom:var(--spacing-md)">Cost per Template</div>
@@ -75,38 +67,51 @@
 </div>
 
 <style>
-.donut-row { display:flex; align-items:center; gap:8px; padding:5px 0; font-size:var(--fs-body-sm); }
 .donut-swatch { width:12px; height:12px; border-radius:3px; flex-shrink:0; }
-.donut-name { flex:1; color:var(--ink); }
-.donut-val { color:var(--steel); font-weight:var(--fw-semibold); white-space:nowrap; }
 .cost-bar { background: var(--brand-green-dark); }
 .reliability-grid { display:flex; gap:var(--spacing-lg); flex-wrap:wrap; margin-bottom:var(--spacing-md); }
-#failBars .chart-count { width: auto; min-width: 64px; text-align: right; white-space: nowrap; }
 .rel-metric { flex:1 1 140px; min-width:140px; }
-.rel-value { font-size:32px; font-weight:var(--fw-semibold); color:var(--ink); line-height:1.1; }
+.rel-value { font-size:32px; font-weight:var(--fw-semibold); color:var(--ink); line-height:1.1; font-variant-numeric:tabular-nums; }
 .rel-label { font-size:var(--fs-body-sm); color:var(--ink); margin-top:4px; font-weight:var(--fw-medium); }
-.rel-sub { font-size:var(--fs-micro); color:var(--steel); margin-top:2px; }
+.rel-sub { font-size:var(--fs-micro); color:var(--slate); margin-top:2px; }
 .rel-bar-track { display:flex; height:10px; border-radius:var(--rounded-sm); overflow:hidden; background:var(--surface); }
 .rel-bar-fill { background:var(--brand-green-dark); transition:width .5s ease; }
 .rel-bar-fail { background:#DB3030; transition:width .5s ease; }
-.rel-legend { display:flex; align-items:center; gap:16px; margin-top:8px; font-size:var(--fs-micro); color:var(--steel); }
+.rel-legend { display:flex; align-items:center; gap:16px; margin-top:8px; font-size:var(--fs-micro); color:var(--slate); }
 .rel-legend span { display:inline-flex; align-items:center; gap:6px; }
+#failBars .chart-count { width: auto; min-width: 64px; text-align: right; white-space: nowrap; }
+#costBars .chart-label { width: 190px; }
+@media (max-width: 640px) {
+  #costBars .chart-label { width: 128px; }
+  .reliability-grid { gap: var(--spacing-md); }
+}
+.tpl-row { padding:7px 0; }
+.tpl-row + .tpl-row { border-top:1px solid var(--hairline-soft); }
+.tpl-top { display:flex; align-items:center; gap:8px; font-size:var(--fs-body-sm); }
+.tpl-name { flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; color:var(--ink); }
+.tpl-val { color:var(--slate); font-weight:var(--fw-semibold); white-space:nowrap; font-variant-numeric:tabular-nums; }
+.tpl-track { height:3px; margin-top:5px; background:var(--hairline-soft); border-radius:999px; overflow:hidden; }
+.tpl-fill { height:100%; background:var(--brand-green-dark); border-radius:999px; opacity:.75; }
 </style>
 
 <script>
 const currentUser = JSON.parse(localStorage.getItem('neopxl_user') || '{}');
-const isDark = () => document.documentElement.getAttribute('data-theme') === 'dark';
-const DONUT_PALETTE = () => isDark()
-  ? ['#00ED64', '#31D38A', '#00C2A8', '#5eead4', '#82aaff', '#ffd479', '#8FD3C7', '#3A8F6B', '#6E8591', '#95ABB6']
-  : ['#00ED64', '#00684A', '#00C2A8', '#001E2B', '#1C2D38', '#3A8F6B', '#5D6C75', '#889397', '#A2AAAE', '#C1C7CC'];
+
+function fmtUsd(v) {
+  v = Number(v) || 0;
+  if (!v) return '$0';
+  if (v >= 1) return '$' + v.toFixed(2);
+  if (v >= 0.01) return '$' + v.toFixed(3);
+  return '$' + v.toFixed(4);
+}
 
 async function loadStats() {
   const r = await apiFetch('/api/stats').then(d=>d.json()).catch(()=>({}));
-  document.getElementById('statTotalJobs').textContent = r.totalJobs||0;
-  document.getElementById('statSuccess').textContent = r.successful||0;
-  document.getElementById('statSuccessRate').textContent = r.totalJobs ? Math.round(r.successful/r.totalJobs*100)+'% success rate' : '';
-  document.getElementById('statFailed').textContent = r.failed||0;
-  document.getElementById('statCost').textContent = '$'+(r.totalCost||0).toFixed(4);
+  document.getElementById('statTotalJobs').textContent = (r.totalJobs||0).toLocaleString();
+  document.getElementById('statSuccess').textContent = (r.successful||0).toLocaleString();
+  document.getElementById('statFailed').textContent = (r.failed||0).toLocaleString();
+  document.getElementById('statCost').textContent = fmtUsd(r.totalCost);
+  document.getElementById('statCost').title = '$' + (r.totalCost||0).toFixed(4);
   document.getElementById('statCalls').textContent = (r.totalGeminiCalls||0).toLocaleString();
   renderReliability(r);
   renderAnalytics(r);
@@ -116,73 +121,31 @@ async function loadStats() {
   document.getElementById('tplSection').style.display = 'block';
   document.getElementById('tplEmpty').style.display = 'none';
   document.getElementById('tplWrap').style.display = 'flex';
-  renderDonut(tplStats);
+  renderTemplateList(tplStats);
   renderCostBars(tplStats);
 }
 
-function renderDonut(data) {
+function renderTemplateList(data) {
   const total = data.reduce((s,d)=>s+d.count,0);
   const sorted = [...data].sort((a,b)=>b.count-a.count);
-  const cx = 100, cy = 100, radius = 80, circ = 2 * Math.PI * radius;
-  const palette = DONUT_PALETTE();
-  const themeKey = isDark() ? 'dark' : 'light';
-  const existingNames = [...document.querySelectorAll('#tplDonut circle')].map(c=>c.dataset.name).join('|');
-  const newNames = sorted.map(d=>d.name).join('|');
-  if (document.getElementById('tplDonut').dataset.theme === themeKey && existingNames === newNames) {
-    const circles = [...document.querySelectorAll('#tplDonut circle')];
-    let acc = 0;
-    sorted.forEach((d,i) => {
-      const len = (d.count/total)*circ;
-      const off = -(acc/total)*circ;
-      acc += d.count;
-      circles[i].setAttribute('stroke-dasharray', len.toFixed(3)+' '+(circ-len).toFixed(3));
-      circles[i].setAttribute('stroke-dashoffset', off.toFixed(3));
-    });
-    document.querySelector('#tplDonut svg text').textContent = total;
-    const rows = [...document.querySelectorAll('#tplLegend .donut-row')];
-    sorted.forEach((d,i) => {
-      rows[i].querySelector('.donut-val').textContent = d.count+' · '+Math.round(d.count/total*100)+'%';
-    });
-    return;
-  }
-  let acc = 0;
-  const segs = sorted.map((d,i) => {
-    const len = (d.count/total)*circ;
-    const off = -(acc/total)*circ;
-    acc += d.count;
-    return '<circle data-name="'+esc(d.name)+'" cx="'+cx+'" cy="'+cy+'" r="'+radius+'" fill="none" stroke="'+palette[i%palette.length]+'" stroke-width="26" stroke-dasharray="'+len.toFixed(3)+' '+(circ-len).toFixed(3)+'" stroke-dashoffset="'+off.toFixed(3)+'" transform="rotate(-90 '+cx+' '+cy+')"/>';
+  const el = document.getElementById('tplList');
+  el.innerHTML = sorted.map(d => {
+    const pct = total ? Math.round(d.count/total*100) : 0;
+    return '<div class="tpl-row" title="' + esc(d.name) + ' — ' + d.count + ' extractions">' +
+      '<div class="tpl-top"><span class="tpl-name">' + esc(d.name) + '</span>' +
+      '<span class="tpl-val">' + d.count + ' · ' + pct + '%</span></div>' +
+      '<div class="tpl-track" aria-hidden="true"><div class="tpl-fill" style="width:' + Math.max(pct,1) + '%"></div></div></div>';
   }).join('');
-  const donutEl = document.getElementById('tplDonut');
-  donutEl.dataset.theme = themeKey;
-  donutEl.innerHTML =
-    '<svg viewBox="0 0 200 200" width="170" height="170">'+segs+
-    '<text x="'+cx+'" y="'+cy+'" text-anchor="middle" font-size="34" font-weight="700" fill="var(--ink)">'+total+'</text>'+
-    '<text x="'+cx+'" y="'+cy+22+'" text-anchor="middle" font-size="11" fill="var(--steel)">extractions</text></svg>';
-  document.getElementById('tplLegend').innerHTML = sorted.map((d,i) =>
-    '<div class="donut-row" data-name="'+esc(d.name)+'"><span class="donut-swatch" style="background:'+palette[i%palette.length]+'"></span>'+
-    '<span class="donut-name">'+esc(d.name)+'</span>'+
-    '<span class="donut-val">'+d.count+' · '+Math.round(d.count/total*100)+'%</span></div>').join('');
 }
 
 function renderCostBars(data) {
   const sorted = [...data].sort((a,b)=>b.cost-a.cost);
   const max = Math.max(...sorted.map(t=>t.cost), 0.0001);
-  const rows = [...document.querySelectorAll('#costBars .chart-row')];
-  const existingNames = rows.map(r=>r.dataset.name).join('|');
-  const newNames = sorted.map(t=>t.name).join('|');
-  if (existingNames === newNames) {
-    sorted.forEach((t,i) => {
-      rows[i].querySelector('.chart-bar').style.width = Math.max(t.cost/max*100,0.5)+'%';
-      rows[i].querySelector('.chart-count').textContent = '$'+t.cost.toFixed(4);
-    });
-    document.getElementById('costEmpty').style.display = 'none';
-    document.getElementById('costBars').style.display = 'block';
-    return;
-  }
   document.getElementById('costBars').innerHTML = sorted.map(t =>
-    '<div class="chart-row" data-name="'+esc(t.name)+'"><div class="chart-label">'+esc(t.name)+'</div>'+
+    '<div class="chart-row" data-name="'+esc(t.name)+'" title="'+esc(t.name)+' — $'+t.cost.toFixed(4)+'">'+
+    '<div class="chart-label">'+esc(t.name)+'</div>'+
     '<div class="chart-bar-wrap"><div class="chart-bar cost-bar" style="width:'+Math.max(t.cost/max*100,0.5)+'%"></div></div>'+
-    '<div class="chart-count">$'+t.cost.toFixed(4)+'</div></div>').join('');
+    '<div class="chart-count">'+fmtUsd(t.cost)+'</div></div>').join('');
   document.getElementById('costEmpty').style.display = 'none';
   document.getElementById('costBars').style.display = 'block';
 }
@@ -195,12 +158,13 @@ function renderReliability(r) {
   const bad = r.failed || 0;
 
   document.getElementById('relCompletionVal').textContent = pct(rel.completionRate);
+  const l7 = r.last7d || {};
   document.getElementById('relCompletionSub').textContent =
-    total ? `${ok} successful · ${bad} failed · ${total} total` : 'No jobs yet';
+    l7.totalJobs ? `Last 7d ${pct(l7.completionRate)} · ${l7.totalJobs} jobs` : 'No jobs in the last 7 days';
 
   document.getElementById('relAccuracyVal').textContent = pct(rel.accuracyRate);
   document.getElementById('relAccuracySub').textContent =
-    ok ? `${rel.reported || 0} reported issue${(rel.reported || 0) === 1 ? '' : 's'} out of ${ok} successful` : 'No successful jobs yet';
+    ok ? `${rel.reported || 0} reported issue${(rel.reported || 0) === 1 ? '' : 's'} of ${ok} successful` : 'No successful jobs yet';
 
   document.getElementById('relResolutionVal').textContent = pct(rel.resolutionRate);
   document.getElementById('relResolutionSub').textContent =
@@ -214,57 +178,19 @@ function renderReliability(r) {
 }
 
 function renderAnalytics(r) {
-  const failCard = document.getElementById('failCard');
-  const ticketsCard = document.getElementById('ticketsCard');
   const failures = r.failures || [];
   const totalFail = failures.reduce((s, f) => s + f.count, 0);
-  if (!totalFail) {
-    failCard.style.display = 'none';
-  } else {
-    failCard.style.display = '';
-    document.getElementById('failEmpty').style.display = 'none';
-    const max = Math.max(...failures.map(f => f.count), 1);
-    document.getElementById('failBars').innerHTML = failures.map(f => {
-      const pct = totalFail ? Math.round(f.count / totalFail * 100) : 0;
-      const color = f.key === 'credit' ? '#B07600' : f.key === 'interrupted' ? '#2563EB' : '#DB3030';
-      return '<div class="chart-row" data-name="' + esc(f.name) + '"><div class="chart-label">' + esc(f.name) + '</div>' +
+  document.getElementById('analyticsSection').style.display = totalFail ? 'block' : 'none';
+  if (!totalFail) return;
+  const max = Math.max(...failures.map(f => f.count), 1);
+  document.getElementById('failBars').innerHTML = failures.map(f => {
+    const pct = totalFail ? Math.round(f.count / totalFail * 100) : 0;
+    const color = f.key === 'credit' ? '#B07600' : f.key === 'interrupted' ? '#2563EB' : '#DB3030';
+    return '<div class="chart-row" data-name="' + esc(f.name) + '" title="' + esc(f.hint || '') + '">' +
+      '<div class="chart-label">' + esc(f.name) + '</div>' +
       '<div class="chart-bar-wrap"><div class="chart-bar" style="width:' + Math.max(f.count / max * 100, 1) + '%;background:' + color + '"></div></div>' +
       '<div class="chart-count">' + f.count + ' · ' + pct + '%</div></div>';
-    }).join('');
-  }
-
-  const tickets = r.tickets || {};
-  const open = tickets.open || 0;
-  const fixed = tickets.fixed || 0;
-  const totalTickets = open + fixed;
-  if (!totalTickets) {
-    ticketsCard.style.display = 'none';
-  } else {
-    ticketsCard.style.display = '';
-    const cx = 100, cy = 100, radius = 80, circ = 2 * Math.PI * radius;
-    const segments = [
-      { name: 'Open', value: open, color: '#DB3030' },
-      { name: 'Fixed', value: fixed, color: '#00ED64' },
-    ].filter(s => s.value > 0);
-    let acc = 0;
-    const segs = segments.map(s => {
-      const len = (s.value / totalTickets) * circ;
-      const off = -(acc / totalTickets) * circ;
-      acc += s.value;
-      return '<circle cx="' + cx + '" cy="' + cy + '" r="' + radius + '" fill="none" stroke="' + s.color + '" stroke-width="26" stroke-dasharray="' + len.toFixed(3) + ' ' + (circ - len).toFixed(3) + '" stroke-dashoffset="' + off.toFixed(3) + '" transform="rotate(-90 ' + cx + ' ' + cy + ')"/>';
-    }).join('');
-    document.getElementById('ticketsDonut').innerHTML =
-      '<svg viewBox="0 0 200 200" width="170" height="170">' + segs +
-      '<text x="' + cx + '" y="' + cy + '" text-anchor="middle" font-size="34" font-weight="700" fill="var(--ink)">' + totalTickets + '</text>' +
-      '<text x="' + cx + '" y="' + (cy + 22) + '" text-anchor="middle" font-size="11" fill="var(--steel)">tickets</text></svg>';
-    document.getElementById('ticketsLegend').innerHTML = segments.map(s =>
-      '<div class="donut-row"><span class="donut-swatch" style="background:' + s.color + '"></span>' +
-      '<span class="donut-name">' + esc(s.name) + '</span>' +
-      '<span class="donut-val">' + s.value + ' · ' + Math.round(s.value / totalTickets * 100) + '%</span></div>').join('');
-  }
-
-  document.getElementById('analyticsSection').style.display =
-    (failCard.style.display === 'none' && ticketsCard.style.display === 'none') ? 'none' : 'block';
+  }).join('');
 }
 
 loadStats();

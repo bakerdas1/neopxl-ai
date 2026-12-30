@@ -413,9 +413,9 @@ export async function getFailureStats(userId, isAdmin) {
   const counts = { credit: 0, interrupted: 0, process: 0 };
   for (const row of q.rows) counts[categorizeError(row.error)] += 1;
   return [
-    { name: 'LLM Low Credit', key: 'credit', count: counts.credit },
-    { name: 'Interrupted (system restarts)', key: 'interrupted', count: counts.interrupted },
-    { name: 'System Process', key: 'process', count: counts.process },
+    { name: 'LLM Low Credit', key: 'credit', count: counts.credit, hint: '402 / 429 — credits, quota or rate limit' },
+    { name: 'Interrupted', key: 'interrupted', count: counts.interrupted, hint: 'System restarts, aborts or timeouts' },
+    { name: 'System Process', key: 'process', count: counts.process, hint: 'Parser, extraction, schema or validation errors' },
   ].filter(x => x.count > 0);
 }
 
@@ -428,11 +428,14 @@ export async function getTicketCounts() {
 
 export async function getStats(userId, isAdmin) {
   const q = isAdmin
-    ? await pool.query('SELECT status, gemini_calls, cost FROM jobs')
-    : await pool.query('SELECT status, gemini_calls, cost FROM jobs WHERE user_id = $1 OR user_id = $2', [userId, 'system']);
+    ? await pool.query('SELECT status, gemini_calls, cost, created_at FROM jobs')
+    : await pool.query('SELECT status, gemini_calls, cost, created_at FROM jobs WHERE user_id = $1 OR user_id = $2', [userId, 'system']);
   const all = q.rows;
   const done = all.filter(j => j.status === 'done');
   const failed = all.filter(j => j.status === 'error');
+  const weekAgo = Date.now() - 7 * 24 * 60 * 60 * 1000;
+  const recent = all.filter(j => Number(j.created_at) >= weekAgo);
+  const recentDone = recent.filter(j => j.status === 'done').length;
   return {
     totalJobs: all.length,
     successful: done.length,
@@ -441,6 +444,12 @@ export async function getStats(userId, isAdmin) {
     totalCost: all.reduce((s, j) => s + (j.cost?.total || 0), 0),
     totalGeminiCalls: all.reduce((s, j) => s + (j.gemini_calls || 0), 0),
     totalCalls: all.length,
+    last7d: {
+      totalJobs: recent.length,
+      successful: recentDone,
+      failed: recent.filter(j => j.status === 'error').length,
+      completionRate: recent.length ? recentDone / recent.length : null,
+    },
   };
 }
 
