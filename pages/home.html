@@ -80,7 +80,7 @@
 .rel-legend { display:flex; align-items:center; gap:16px; margin-top:8px; font-size:var(--fs-micro); color:var(--slate); }
 .rel-legend span { display:inline-flex; align-items:center; gap:6px; }
 #failBars .chart-count { width: auto; min-width: 64px; text-align: right; white-space: nowrap; }
-#costBars .chart-label { width: 190px; }
+#costBars .chart-label { width: 210px; }
 @media (max-width: 640px) {
   #costBars .chart-label { width: 128px; }
   .reliability-grid { gap: var(--spacing-md); }
@@ -130,11 +130,13 @@ function renderTemplateList(data) {
   const sorted = [...data].sort((a,b)=>b.count-a.count);
   const el = document.getElementById('tplList');
   el.innerHTML = sorted.map(d => {
-    const pct = total ? Math.round(d.count/total*100) : 0;
+    const raw = total ? (d.count/total*100) : 0;
+    const pct = Math.round(raw);
+    const pctLabel = (pct === 0 && raw > 0) ? '<1%' : pct + '%';
     return '<div class="tpl-row" title="' + esc(d.name) + ' — ' + d.count + ' extractions">' +
       '<div class="tpl-top"><span class="tpl-name">' + esc(d.name) + '</span>' +
-      '<span class="tpl-val">' + d.count + ' · ' + pct + '%</span></div>' +
-      '<div class="tpl-track" aria-hidden="true"><div class="tpl-fill" style="width:' + Math.max(pct,1) + '%"></div></div></div>';
+      '<span class="tpl-val">' + d.count + ' · ' + pctLabel + '</span></div>' +
+      '<div class="tpl-track" aria-hidden="true"><div class="tpl-fill" style="width:' + Math.max(raw,1) + '%"></div></div></div>';
   }).join('');
 }
 
@@ -182,6 +184,7 @@ function renderAnalytics(r) {
   const totalFail = failures.reduce((s, f) => s + f.count, 0);
   document.getElementById('analyticsSection').style.display = totalFail ? 'block' : 'none';
   if (!totalFail) return;
+  document.getElementById('failEmpty').style.display = 'none';
   const max = Math.max(...failures.map(f => f.count), 1);
   document.getElementById('failBars').innerHTML = failures.map(f => {
     const pct = totalFail ? Math.round(f.count / totalFail * 100) : 0;
