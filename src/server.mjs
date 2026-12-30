@@ -1639,7 +1639,21 @@ const server = createServer(async (req, res) => {
     const stats = await getStats(user.id, user.role === 1);
     const failures = await getFailureStats(user.id, user.role === 1);
     const tickets = user.role === 1 ? await getTicketCounts() : { open: 0, fixed: 0 };
-    return sendJSON(res, 200, { ...stats, failures, tickets });
+    // Reliability + accuracy roll-up for the dashboard card.
+    const reported = (tickets.open || 0) + (tickets.fixed || 0);
+    const completionRate = stats.totalJobs ? stats.successful / stats.totalJobs : null;
+    const accuracyRate = stats.successful ? Math.max(0, (stats.successful - reported) / stats.successful) : null;
+    const resolutionRate = reported ? (tickets.fixed || 0) / reported : null;
+    const reliability = {
+      completionRate,          // successful jobs / total jobs
+      failureRate: stats.totalJobs ? stats.failed / stats.totalJobs : null,
+      accuracyRate,            // (successful jobs - reported issues) / successful jobs
+      resolutionRate,          // fixed tickets / all tickets
+      reported,                // total reported issues
+      resolved: tickets.fixed || 0,
+      open: tickets.open || 0,
+    };
+    return sendJSON(res, 200, { ...stats, failures, tickets, reliability });
   }
 
   if (url.pathname === '/api/stats/templates' && req.method === 'GET') {

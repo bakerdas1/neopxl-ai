@@ -7,6 +7,38 @@
   <div class="stat-card"><div class="stat-label">API Calls</div><div class="stat-value" id="statCalls">—</div></div>
 </div>
 
+<div id="reliabilitySection" style="margin-bottom:var(--spacing-lg)">
+  <div class="settings-card" id="reliabilityCard" style="padding:var(--spacing-lg)">
+    <div class="section-title" style="font-size:var(--fs-body-sm);margin-bottom:var(--spacing-md)">System Reliability &amp; Accuracy</div>
+    <div class="reliability-grid">
+      <div class="rel-metric" id="relCompletion">
+        <div class="rel-value" id="relCompletionVal">—</div>
+        <div class="rel-label">Success rate</div>
+        <div class="rel-sub" id="relCompletionSub"></div>
+      </div>
+      <div class="rel-metric" id="relAccuracy">
+        <div class="rel-value" id="relAccuracyVal">—</div>
+        <div class="rel-label">Accuracy rate</div>
+        <div class="rel-sub" id="relAccuracySub"></div>
+      </div>
+      <div class="rel-metric" id="relResolution">
+        <div class="rel-value" id="relResolutionVal">—</div>
+        <div class="rel-label">Issues resolved</div>
+        <div class="rel-sub" id="relResolutionSub"></div>
+      </div>
+    </div>
+    <div class="rel-bar-track" aria-hidden="true">
+      <div class="rel-bar-fill" id="relSuccessFill" style="width:0%"></div>
+      <div class="rel-bar-fail" id="relFailFill" style="width:0%"></div>
+    </div>
+    <div class="rel-legend">
+      <span><span class="donut-swatch" style="background:var(--brand-green-dark)"></span> Successful</span>
+      <span><span class="donut-swatch" style="background:#DB3030"></span> Failed</span>
+      <span id="relBarSub" style="margin-left:auto;color:var(--steel);font-size:var(--fs-micro)"></span>
+    </div>
+  </div>
+</div>
+
 <div id="analyticsSection" style="display:none;margin-bottom:var(--spacing-lg)">
   <div style="display:flex;gap:var(--spacing-md);align-items:stretch;flex-wrap:wrap">
     <div class="settings-card" id="failCard" style="flex:1 1 0%;min-width:300px;padding:var(--spacing-lg)">
@@ -48,6 +80,16 @@
 .donut-name { flex:1; color:var(--ink); }
 .donut-val { color:var(--steel); font-weight:var(--fw-semibold); white-space:nowrap; }
 .cost-bar { background: var(--brand-green-dark); }
+.reliability-grid { display:flex; gap:var(--spacing-lg); flex-wrap:wrap; margin-bottom:var(--spacing-md); }
+.rel-metric { flex:1 1 140px; min-width:140px; }
+.rel-value { font-size:32px; font-weight:var(--fw-semibold); color:var(--ink); line-height:1.1; }
+.rel-label { font-size:var(--fs-body-sm); color:var(--ink); margin-top:4px; font-weight:var(--fw-medium); }
+.rel-sub { font-size:var(--fs-micro); color:var(--steel); margin-top:2px; }
+.rel-bar-track { display:flex; height:10px; border-radius:var(--rounded-sm); overflow:hidden; background:var(--surface); }
+.rel-bar-fill { background:var(--brand-green-dark); transition:width .5s ease; }
+.rel-bar-fail { background:#DB3030; transition:width .5s ease; }
+.rel-legend { display:flex; align-items:center; gap:16px; margin-top:8px; font-size:var(--fs-micro); color:var(--steel); }
+.rel-legend span { display:inline-flex; align-items:center; gap:6px; }
 </style>
 
 <script>
@@ -65,6 +107,7 @@ async function loadStats() {
   document.getElementById('statFailed').textContent = r.failed||0;
   document.getElementById('statCost').textContent = '$'+(r.totalCost||0).toFixed(4);
   document.getElementById('statCalls').textContent = (r.totalGeminiCalls||0).toLocaleString();
+  renderReliability(r);
   renderAnalytics(r);
 
   const tplStats = await apiFetch('/api/stats/templates').then(d=>d.json()).catch(()=>[]);
@@ -141,6 +184,32 @@ function renderCostBars(data) {
     '<div class="chart-count">$'+t.cost.toFixed(4)+'</div></div>').join('');
   document.getElementById('costEmpty').style.display = 'none';
   document.getElementById('costBars').style.display = 'block';
+}
+
+function renderReliability(r) {
+  const rel = r.reliability || {};
+  const pct = v => (v === null || v === undefined) ? '—' : Math.round(v * 100) + '%';
+  const total = r.totalJobs || 0;
+  const ok = r.successful || 0;
+  const bad = r.failed || 0;
+
+  document.getElementById('relCompletionVal').textContent = pct(rel.completionRate);
+  document.getElementById('relCompletionSub').textContent =
+    total ? `${ok} successful · ${bad} failed · ${total} total` : 'No jobs yet';
+
+  document.getElementById('relAccuracyVal').textContent = pct(rel.accuracyRate);
+  document.getElementById('relAccuracySub').textContent =
+    ok ? `${rel.reported || 0} reported issue${(rel.reported || 0) === 1 ? '' : 's'} out of ${ok} successful` : 'No successful jobs yet';
+
+  document.getElementById('relResolutionVal').textContent = pct(rel.resolutionRate);
+  document.getElementById('relResolutionSub').textContent =
+    (rel.reported || 0) ? `${rel.resolved || 0} resolved · ${rel.open || 0} open` : 'No issues reported';
+
+  const okPct = total ? (ok / total) * 100 : 0;
+  const badPct = total ? (bad / total) * 100 : 0;
+  document.getElementById('relSuccessFill').style.width = okPct.toFixed(1) + '%';
+  document.getElementById('relFailFill').style.width = badPct.toFixed(1) + '%';
+  document.getElementById('relBarSub').textContent = total ? `${Math.round(okPct)}% / ${Math.round(badPct)}%` : '';
 }
 
 function renderAnalytics(r) {
