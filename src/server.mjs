@@ -27,6 +27,7 @@ import { loadStorageConfig, getStorageConnectors, getStorageConnector, addStorag
 import { buildCsvExport } from './services/csvExport.mjs';
 import { dropSummaryRowsFromResult } from './middlewares/rowGuards.mjs';
 import { normalizeCurrencyFields, findCurrencyFieldGroups, reconcileCurrencyAmounts } from './services/currencyFields.mjs';
+import { repairPipeTablesPages } from './services/pipeTableRepair.mjs';
 import { buildAdditionalInstruction, sanitizeSchema } from './middlewares/promptGuard.mjs';
 import { PORT, PYTHON, ALLOWED, SCHEMA_ALLOWED, MAX_SCHEMA_FILES, MAX_BODY_SIZE } from './config/index.mjs';
 
@@ -2633,6 +2634,7 @@ async function runPymupdf(filePath) {
       const { stdout } = await execFileAsync(PYTHON, [join(__dirname, scripts[parser]), filePath], { maxBuffer: 512 * 1024 * 1024 });
       const result = JSON.parse(stdout);
       if (result && Array.isArray(result.pages) && result.pages.length) {
+        result.pages = repairPipeTablesPages(result.pages);
         return { result, elapsed: Date.now() - start, parser };
       }
       throw new Error(`${parser} produced no pages`);
@@ -2654,6 +2656,7 @@ async function runPymupdf(filePath) {
   if (!result || !Array.isArray(result.pages) || result.pages.length === 0) {
     throw new Error('pymupdf produced no pages');
   }
+  result.pages = repairPipeTablesPages(result.pages);
   return { result, elapsed: Date.now() - start, parser: 'pymupdf' };
 }
 
@@ -2696,6 +2699,11 @@ async function convertDocument({ filePath, model, concurrency = 6, jobId }) {
     throw new Error(`"${model}" is text-only and can't read this document (no extractable text). For scanned/image PDFs, use a vision-capable model (Gemini, or install llama3.2-vision).`);
   }
   const core = await neopxl({ filePath, model, concurrency });
+  // VLM-produced markdown gets the same pipe-table repair as the text parsers.
+  if (Array.isArray(core.pages)) {
+    const repaired = repairPipeTablesPages(core.pages.map(p => p.content || ''));
+    core.pages = core.pages.map((p, i) => ({ ...p, content: repaired[i], contentLength: repaired[i].length }));
+  }
   return { ...core, source: 'gemini', filePath, pymupdfMarkdown, pymupdfPages };
 }
 
