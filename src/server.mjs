@@ -28,6 +28,7 @@ import { buildCsvExport } from './services/csvExport.mjs';
 import { dropSummaryRowsFromResult } from './middlewares/rowGuards.mjs';
 import { normalizeCurrencyFields, findCurrencyFieldGroups, reconcileCurrencyAmounts } from './services/currencyFields.mjs';
 import { repairPipeTablesPages } from './services/pipeTableRepair.mjs';
+import { PDF_PREVIEW_EXT, streamToBuffer, fileToPreviewPdf } from './services/pdfPreview.mjs';
 import { buildAdditionalInstruction, sanitizeSchema } from './middlewares/promptGuard.mjs';
 import { PORT, PYTHON, ALLOWED, SCHEMA_ALLOWED, MAX_SCHEMA_FILES, MAX_BODY_SIZE } from './config/index.mjs';
 
@@ -1822,6 +1823,25 @@ const server = createServer(async (req, res) => {
     const connector = entry.storageId ? await getStorageConnector(entry.storageId) : null;
     const opened = await openJobFile(jobId, entry, connector);
     if (!opened) return sendJSON(res, 404, { error: 'File not found' });
+    // Viewer asks for a PDF preview of an office file (xlsx/docx/csv): serve
+    // the LibreOffice-converted PDF so the user sees exactly what extraction saw.
+    if (url.searchParams.get('format') === 'pdf' && entry.ext !== 'pdf' && PDF_PREVIEW_EXT.has(entry.ext)) {
+      try {
+        const input = await streamToBuffer(opened.stream);
+        const pdf = await fileToPreviewPdf(`${jobId}:${entry.name}`, input);
+        res.writeHead(200, {
+          'Content-Type': 'application/pdf',
+          'Content-Length': pdf.length,
+          'Content-Disposition': `inline; filename="${(entry.name.replace(/\.[^.]+$/, '') + '.pdf').replace(/"/g, '')}"`,
+          'Cache-Control': 'private, max-age=3600',
+        });
+        res.end(pdf);
+        return;
+      } catch (e) {
+        console.error('pdf preview conversion failed:', e.message);
+        return sendJSON(res, 500, { error: 'Could not convert file to PDF' });
+      }
+    }
     res.writeHead(200, {
       'Content-Type': MIME[entry.ext] || 'application/octet-stream',
       'Content-Length': opened.size,
