@@ -1,97 +1,140 @@
 <div class="topbar"><h1>Dashboard</h1><div class="topbar-right"><span class="badge-online">System Online</span></div></div>
 
-<div id="reliabilitySection" style="margin-bottom:var(--spacing-lg)">
-  <div class="settings-card" id="reliabilityCard" style="padding:var(--spacing-lg)">
-    <div class="section-title" style="font-size:var(--fs-body-sm);margin-bottom:var(--spacing-md)">System Reliability &amp; Accuracy</div>
-    <div class="reliability-grid">
-      <div class="rel-metric" id="relCompletion" title="Successful jobs ÷ total jobs">
+<div class="dash-row dash-hero" id="heroRow" style="margin-bottom:var(--spacing-md)">
+  <div class="dash-card" id="reliabilityCard">
+    <div class="dash-card-head">
+      <div class="dash-card-title">System Reliability &amp; Accuracy</div>
+    </div>
+    <div class="rel-grid">
+      <div class="rel-cell" id="relCompletion" title="Successful jobs ÷ total jobs">
         <div class="rel-value" id="relCompletionVal">—</div>
         <div class="rel-label">Success rate</div>
         <div class="rel-sub" id="relCompletionSub"></div>
       </div>
-      <div class="rel-metric" id="relAccuracy" title="Successful jobs with no reported issue ÷ successful jobs">
+      <div class="rel-cell" id="relAccuracy" title="Successful jobs with no reported issue ÷ successful jobs">
         <div class="rel-value" id="relAccuracyVal">—</div>
         <div class="rel-label">Accuracy rate</div>
         <div class="rel-sub" id="relAccuracySub"></div>
       </div>
-      <div class="rel-metric" id="relResolution" title="Fixed support tickets ÷ total reported tickets">
+      <div class="rel-cell" id="relResolution" title="Fixed support tickets ÷ total reported tickets">
         <div class="rel-value" id="relResolutionVal">—</div>
         <div class="rel-label">Issues resolved</div>
         <div class="rel-sub" id="relResolutionSub"></div>
       </div>
     </div>
-    <div class="rel-bar-track" aria-hidden="true">
+    <div class="rel-bar" aria-hidden="true">
       <div class="rel-bar-fill" id="relSuccessFill" style="width:0%"></div>
       <div class="rel-bar-fail" id="relFailFill" style="width:0%"></div>
     </div>
     <div class="rel-legend">
-      <span><span class="donut-swatch" style="background:var(--brand-green-dark)"></span> Successful</span>
-      <span><span class="donut-swatch" style="background:#DB3030"></span> Failed</span>
-      <span id="relBarSub" style="margin-left:auto;font-size:var(--fs-micro)"></span>
+      <span><span class="legend-dot" style="background:var(--brand-green-dark)"></span>Successful</span>
+      <span><span class="legend-dot" style="background:#DB3030"></span>Failed</span>
+      <span class="rel-ratio" id="relBarSub"></span>
     </div>
   </div>
-</div>
 
-<div class="stats-grid" id="statsGrid">
-  <div class="stat-card"><div class="stat-label">Total Jobs</div><div class="stat-value" id="statTotalJobs">—</div></div>
-  <div class="stat-card"><div class="stat-label" style="color:var(--brand-green-dark)">Successful</div><div class="stat-value" style="color:var(--brand-green-dark)" id="statSuccess">—</div></div>
-  <div class="stat-card"><div class="stat-label" style="color:#DB3030">Failed</div><div class="stat-value" style="color:#DB3030" id="statFailed">—</div></div>
-  <div class="stat-card"><div class="stat-label">Total Cost</div><div class="stat-value" id="statCost">—</div></div>
-  <div class="stat-card"><div class="stat-label">AI Calls</div><div class="stat-value" id="statCalls">—</div></div>
-</div>
-
-<div id="analyticsSection" style="display:none;margin-bottom:var(--spacing-lg)">
-  <div class="settings-card" id="failCard" style="padding:var(--spacing-lg)">
-    <div style="display:flex;align-items:center;justify-content:space-between;gap:var(--spacing-md);margin-bottom:var(--spacing-md)">
-      <div class="section-title" style="font-size:var(--fs-body-sm);margin:0">Failure Reasons</div>
-      <a href="/tasks?status=error" style="font-size:var(--fs-caption);color:var(--brand-green-dark);text-decoration:none">View failed tasks →</a>
+  <div class="dash-card" id="failCard" style="display:none">
+    <div class="dash-card-head">
+      <div class="dash-card-title">Failure Reasons</div>
+      <a class="dash-link" href="/tasks?status=error">View failed tasks →</a>
     </div>
     <div id="failBars"></div>
-    <div id="failEmpty" style="text-align:center;color:var(--steel);padding:var(--spacing-md)">No failures</div>
+    <div id="failEmpty" class="dash-empty" style="display:none">No failures</div>
   </div>
+</div>
+
+<div class="kpi-strip" style="margin-bottom:var(--spacing-md)">
+  <div class="kpi-cell"><div class="kpi-label">Total Jobs</div><div class="kpi-value" id="statTotalJobs">—</div></div>
+  <div class="kpi-cell"><div class="kpi-label">Successful</div><div class="kpi-value ok" id="statSuccess">—</div></div>
+  <div class="kpi-cell"><div class="kpi-label">Failed</div><div class="kpi-value bad" id="statFailed">—</div></div>
+  <div class="kpi-cell"><div class="kpi-label">Total Cost</div><div class="kpi-value" id="statCost">—</div></div>
+  <div class="kpi-cell"><div class="kpi-label">AI Calls</div><div class="kpi-value" id="statCalls">—</div></div>
 </div>
 
 <div id="tplSection" style="display:none;margin-bottom:var(--spacing-lg)">
-  <div id="tplWrap" style="display:none;gap:var(--spacing-md);align-items:flex-start;flex-wrap:wrap">
-    <div class="settings-card" style="flex:1 1 0%;min-width:300px;padding:var(--spacing-lg)">
-      <div class="section-title" style="font-size:var(--fs-body-sm);margin-bottom:var(--spacing-md)">Extractions by Template</div>
-      <div id="tplEmpty" style="text-align:center;color:var(--steel);padding:var(--spacing-md)">No data</div>
-      <div id="tplList"></div>
+  <div class="dash-card">
+    <div class="dash-card-head">
+      <div class="dash-card-title">By Template</div>
+      <div class="dash-note" id="tplNote"></div>
     </div>
-    <div class="settings-card" style="flex:2 1 0%;min-width:300px;padding:var(--spacing-lg)">
-      <div class="section-title" style="font-size:var(--fs-body-sm);margin-bottom:var(--spacing-md)">Cost per Template</div>
-      <div id="costEmpty" style="text-align:center;color:var(--steel);padding:var(--spacing-md)">No data</div>
-      <div id="costBars" style="display:none"></div>
-    </div>
+    <div id="tplEmpty" class="dash-empty">No data</div>
+    <div id="tplList"></div>
   </div>
 </div>
 
 <style>
-.donut-swatch { width:12px; height:12px; border-radius:3px; flex-shrink:0; }
-.cost-bar { background: var(--brand-green-dark); }
-.reliability-grid { display:flex; gap:var(--spacing-lg); flex-wrap:wrap; margin-bottom:var(--spacing-md); }
-.rel-metric { flex:1 1 140px; min-width:140px; }
-.rel-value { font-size:32px; font-weight:var(--fw-semibold); color:var(--ink); line-height:1.1; font-variant-numeric:tabular-nums; }
-.rel-label { font-size:var(--fs-body-sm); color:var(--ink); margin-top:4px; font-weight:var(--fw-medium); }
-.rel-sub { font-size:var(--fs-micro); color:var(--slate); margin-top:2px; }
-.rel-bar-track { display:flex; height:10px; border-radius:var(--rounded-sm); overflow:hidden; background:var(--surface); }
+.dash-row { display:grid; gap:var(--spacing-md); }
+.dash-hero { grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr); align-items:stretch; }
+.dash-hero.single { grid-template-columns: 1fr; }
+.dash-card { background:var(--canvas); border:1px solid var(--hairline); border-radius:var(--rounded-lg); box-shadow:var(--shadow-card); padding:var(--spacing-lg); min-width:0; }
+.dash-card-head { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:var(--spacing-md); }
+.dash-card-title { font-size:var(--fs-body-sm); font-weight:var(--fw-semibold); color:var(--ink); }
+.dash-link { font-size:var(--fs-caption); color:var(--brand-green-dark); text-decoration:none; white-space:nowrap; }
+.dash-link:hover { text-decoration:underline; }
+.dash-note { font-size:var(--fs-caption); color:var(--slate); font-variant-numeric:tabular-nums; white-space:nowrap; }
+.dash-empty { text-align:center; color:var(--slate); padding:var(--spacing-md); }
+
+/* Reliability */
+.rel-grid { display:grid; grid-template-columns:repeat(3, minmax(0,1fr)); margin-bottom:var(--spacing-lg); }
+.rel-cell { padding:0 var(--spacing-md); border-left:1px solid var(--hairline); min-width:0; }
+.rel-cell:first-child { padding-left:0; border-left:none; }
+.rel-value { font-size:36px; font-weight:var(--fw-semibold); color:var(--ink); line-height:1.05; letter-spacing:-.02em; font-variant-numeric:tabular-nums; }
+.rel-label { font-size:var(--fs-body-sm); color:var(--ink); margin-top:6px; font-weight:var(--fw-medium); }
+.rel-sub { font-size:var(--fs-caption); color:var(--slate); margin-top:3px; }
+.rel-bar { display:flex; height:8px; border-radius:999px; overflow:hidden; background:var(--surface); }
 .rel-bar-fill { background:var(--brand-green-dark); transition:width .5s ease; }
 .rel-bar-fail { background:#DB3030; transition:width .5s ease; }
-.rel-legend { display:flex; align-items:center; gap:16px; margin-top:8px; font-size:var(--fs-micro); color:var(--slate); }
-.rel-legend span { display:inline-flex; align-items:center; gap:6px; }
-#failBars .chart-count { width: auto; min-width: 64px; text-align: right; white-space: nowrap; }
-#costBars .chart-label { width: 210px; }
-@media (max-width: 640px) {
-  #costBars .chart-label { width: 128px; }
-  .reliability-grid { gap: var(--spacing-md); }
+.rel-legend { display:flex; align-items:center; gap:16px; margin-top:10px; font-size:var(--fs-caption); color:var(--slate); }
+.rel-legend > span { display:inline-flex; align-items:center; gap:6px; }
+.legend-dot { width:8px; height:8px; border-radius:50%; flex-shrink:0; }
+.rel-ratio { margin-left:auto; font-variant-numeric:tabular-nums; }
+
+/* Failure reasons */
+.fail-row { display:grid; grid-template-columns:112px minmax(0,1fr) auto; align-items:center; column-gap:12px; padding:7px 8px; margin:0 -8px; border-radius:var(--rounded-sm); }
+.fail-row + .fail-row { margin-top:2px; }
+.fail-row:hover { background:var(--surface); }
+.fail-name { font-size:var(--fs-body-sm); color:var(--ink); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.fail-track { display:block; height:8px; border-radius:999px; background:var(--surface); overflow:hidden; }
+.fail-fill { display:block; height:100%; border-radius:999px; transition:width .4s ease; }
+.fail-val { font-size:var(--fs-caption); color:var(--slate); font-variant-numeric:tabular-nums; white-space:nowrap; }
+
+/* KPI strip */
+.kpi-strip { display:grid; grid-template-columns:repeat(5, minmax(0,1fr)); gap:1px; background:var(--hairline-soft); border:1px solid var(--hairline); border-radius:var(--rounded-lg); box-shadow:var(--shadow-card); overflow:hidden; }
+.kpi-cell { background:var(--canvas); padding:var(--spacing-md) var(--spacing-lg); min-width:0; }
+.kpi-label { font-size:var(--fs-caption); color:var(--slate); font-weight:var(--fw-medium); white-space:nowrap; }
+.kpi-value { font-size:26px; font-weight:var(--fw-semibold); color:var(--ink); margin-top:4px; letter-spacing:-.02em; font-variant-numeric:tabular-nums; }
+.kpi-value.ok { color:var(--brand-green-dark); }
+.kpi-value.bad { color:#DB3030; }
+
+/* By template */
+.tpl-row { padding:8px 8px; margin:0 -8px; border-radius:var(--rounded-sm); }
+.tpl-row:hover { background:var(--surface); }
+.tpl-line { display:grid; grid-template-columns:minmax(0,1fr) 56px 48px 72px; column-gap:12px; align-items:baseline; }
+.tpl-name { font-size:var(--fs-body-sm); color:var(--ink); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.tpl-count { text-align:right; font-size:var(--fs-body-sm); color:var(--ink); font-variant-numeric:tabular-nums; }
+.tpl-pct { text-align:right; font-size:var(--fs-caption); color:var(--slate); font-variant-numeric:tabular-nums; }
+.tpl-cost { text-align:right; font-size:var(--fs-body-sm); color:var(--ink); font-variant-numeric:tabular-nums; }
+.tpl-track { height:3px; margin-top:6px; background:var(--hairline-soft); border-radius:999px; overflow:hidden; }
+.tpl-fill { height:100%; background:var(--brand-green-dark); border-radius:999px; opacity:.8; transition:width .4s ease; }
+
+@media (max-width: 980px) {
+  .dash-hero { grid-template-columns:1fr; }
 }
-.tpl-row { padding:7px 0; }
-.tpl-row + .tpl-row { border-top:1px solid var(--hairline-soft); }
-.tpl-top { display:flex; align-items:center; gap:8px; font-size:var(--fs-body-sm); }
-.tpl-name { flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; color:var(--ink); }
-.tpl-val { color:var(--slate); font-weight:var(--fw-semibold); white-space:nowrap; font-variant-numeric:tabular-nums; }
-.tpl-track { height:3px; margin-top:5px; background:var(--hairline-soft); border-radius:999px; overflow:hidden; }
-.tpl-fill { height:100%; background:var(--brand-green-dark); border-radius:999px; opacity:.75; }
+@media (max-width: 760px) {
+  .kpi-strip { grid-template-columns:repeat(2, minmax(0,1fr)); }
+  .kpi-cell { padding:var(--spacing-sm) var(--spacing-md); }
+  .kpi-cell:last-child:nth-child(odd) { grid-column:span 2; }
+}
+@media (max-width: 560px) {
+  .rel-cell { padding:0 10px; }
+  .rel-value { font-size:28px; }
+  .rel-sub { font-size:var(--fs-micro); }
+  .fail-row { grid-template-columns:96px minmax(0,1fr) auto; }
+  .tpl-line { grid-template-columns:minmax(0,1fr) auto auto; row-gap:2px; }
+  .tpl-name { grid-column:1 / -1; white-space:normal; }
+  .tpl-count { text-align:left; font-size:var(--fs-caption); }
+  .tpl-cost { font-size:var(--fs-caption); }
+}
 </style>
 
 <script>
@@ -114,42 +157,35 @@ async function loadStats() {
   document.getElementById('statCost').title = '$' + (r.totalCost||0).toFixed(4);
   document.getElementById('statCalls').textContent = (r.totalGeminiCalls||0).toLocaleString();
   renderReliability(r);
-  renderAnalytics(r);
+  renderFailures(r);
 
   const tplStats = await apiFetch('/api/stats/templates').then(d=>d.json()).catch(()=>[]);
   if (!tplStats.length) return;
   document.getElementById('tplSection').style.display = 'block';
   document.getElementById('tplEmpty').style.display = 'none';
-  document.getElementById('tplWrap').style.display = 'flex';
-  renderTemplateList(tplStats);
-  renderCostBars(tplStats);
+  renderTemplates(tplStats);
 }
 
-function renderTemplateList(data) {
+function renderTemplates(data) {
   const total = data.reduce((s,d)=>s+d.count,0);
+  const totalCost = data.reduce((s,d)=>s+d.cost,0);
   const sorted = [...data].sort((a,b)=>b.count-a.count);
-  const el = document.getElementById('tplList');
-  el.innerHTML = sorted.map(d => {
-    const raw = total ? (d.count/total*100) : 0;
+  document.getElementById('tplNote').textContent =
+    total.toLocaleString() + ' extractions · ' + fmtUsd(totalCost);
+  document.getElementById('tplList').innerHTML = sorted.map(d => {
+    const raw = total ? d.count/total*100 : 0;
     const pct = Math.round(raw);
     const pctLabel = (pct === 0 && raw > 0) ? '<1%' : pct + '%';
-    return '<div class="tpl-row" title="' + esc(d.name) + ' — ' + d.count + ' extractions">' +
-      '<div class="tpl-top"><span class="tpl-name">' + esc(d.name) + '</span>' +
-      '<span class="tpl-val">' + d.count + ' · ' + pctLabel + '</span></div>' +
-      '<div class="tpl-track" aria-hidden="true"><div class="tpl-fill" style="width:' + Math.max(raw,1) + '%"></div></div></div>';
+    return '<div class="tpl-row" title="' + esc(d.name) + '">' +
+      '<div class="tpl-line">' +
+        '<span class="tpl-name">' + esc(d.name) + '</span>' +
+        '<span class="tpl-count">' + d.count + '</span>' +
+        '<span class="tpl-pct">' + pctLabel + '</span>' +
+        '<span class="tpl-cost" title="$' + Number(d.cost||0).toFixed(4) + '">' + fmtUsd(d.cost) + '</span>' +
+      '</div>' +
+      '<div class="tpl-track" aria-hidden="true"><div class="tpl-fill" style="width:' + Math.max(raw,.5) + '%"></div></div>' +
+    '</div>';
   }).join('');
-}
-
-function renderCostBars(data) {
-  const sorted = [...data].sort((a,b)=>b.cost-a.cost);
-  const max = Math.max(...sorted.map(t=>t.cost), 0.0001);
-  document.getElementById('costBars').innerHTML = sorted.map(t =>
-    '<div class="chart-row" data-name="'+esc(t.name)+'" title="'+esc(t.name)+' — $'+t.cost.toFixed(4)+'">'+
-    '<div class="chart-label">'+esc(t.name)+'</div>'+
-    '<div class="chart-bar-wrap"><div class="chart-bar cost-bar" style="width:'+Math.max(t.cost/max*100,0.5)+'%"></div></div>'+
-    '<div class="chart-count">'+fmtUsd(t.cost)+'</div></div>').join('');
-  document.getElementById('costEmpty').style.display = 'none';
-  document.getElementById('costBars').style.display = 'block';
 }
 
 function renderReliability(r) {
@@ -179,20 +215,22 @@ function renderReliability(r) {
   document.getElementById('relBarSub').textContent = total ? `${Math.round(okPct)}% / ${Math.round(badPct)}%` : '';
 }
 
-function renderAnalytics(r) {
+function renderFailures(r) {
   const failures = r.failures || [];
   const totalFail = failures.reduce((s, f) => s + f.count, 0);
-  document.getElementById('analyticsSection').style.display = totalFail ? 'block' : 'none';
+  const card = document.getElementById('failCard');
+  const hero = document.getElementById('heroRow');
+  card.style.display = totalFail ? '' : 'none';
+  hero.classList.toggle('single', !totalFail);
   if (!totalFail) return;
-  document.getElementById('failEmpty').style.display = 'none';
   const max = Math.max(...failures.map(f => f.count), 1);
   document.getElementById('failBars').innerHTML = failures.map(f => {
     const pct = totalFail ? Math.round(f.count / totalFail * 100) : 0;
     const color = f.key === 'credit' ? '#B07600' : f.key === 'interrupted' ? '#2563EB' : '#DB3030';
-    return '<div class="chart-row" data-name="' + esc(f.name) + '" title="' + esc(f.hint || '') + '">' +
-      '<div class="chart-label">' + esc(f.name) + '</div>' +
-      '<div class="chart-bar-wrap"><div class="chart-bar" style="width:' + Math.max(f.count / max * 100, 1) + '%;background:' + color + '"></div></div>' +
-      '<div class="chart-count">' + f.count + ' · ' + pct + '%</div></div>';
+    return '<div class="fail-row" title="' + esc(f.hint || '') + '">' +
+      '<span class="fail-name">' + esc(f.name) + '</span>' +
+      '<span class="fail-track"><span class="fail-fill" style="width:' + Math.max(f.count / max * 100, 2) + '%;background:' + color + '"></span></span>' +
+      '<span class="fail-val">' + f.count + ' · ' + pct + '%</span></div>';
   }).join('');
 }
 
